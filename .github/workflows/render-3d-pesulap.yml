@@ -1,0 +1,59 @@
+name: Render 3D Topi Pesulap Pasar Malam
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+      - run: npx tsx --tsconfig src/videos/08_pesulap_pasar_malam/tsconfig.json src/engine/check/gates.ts
+  render-chunk:
+    needs: gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {chunk: 0, start: 0, end: 276}
+          - {chunk: 1, start: 277, end: 553}
+          - {chunk: 2, start: 554, end: 830}
+          - {chunk: 3, start: 831, end: 1107}
+          - {chunk: 4, start: 1108, end: 1384}
+          - {chunk: 5, start: 1385, end: 1657}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+      - run: npx remotion render Video out/chunk-${{ matrix.chunk }}.mp4 --frames=${{ matrix.start }}-${{ matrix.end }}
+        env:
+          VIDEO: 08_pesulap_pasar_malam
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chunk-${{ matrix.chunk }}
+          path: out/chunk-${{ matrix.chunk }}.mp4
+  stitch:
+    needs: render-chunk
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: chunks
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: |
+          mkdir -p out
+          cd chunks
+          printf "file 'chunk-0/chunk-0.mp4'\nfile 'chunk-1/chunk-1.mp4'\nfile 'chunk-2/chunk-2.mp4'\nfile 'chunk-3/chunk-3.mp4'\nfile 'chunk-4/chunk-4.mp4'\nfile 'chunk-5/chunk-5.mp4'\n" > concat.txt
+          ffmpeg -f concat -safe 0 -i concat.txt -c copy ../out/topi-pesulap-pasar-malam-3d.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: animasi-pesulap-3d-mp4
+          path: out/topi-pesulap-pasar-malam-3d.mp4
