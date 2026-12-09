@@ -1,0 +1,442 @@
+// stage.ts — Topi Pesulap Pasar Malam (9 Des 2026)
+// 3D Engine v1 · 1 DUNIA (pasar malam, KampungWorld, papan "PASAR MALAM")
+// + 4 ZONA + perubahan waktu (senja golden -> malam workshop -> kilas
+// balik day -> malam workshop). Zona: Z1 lapak sulap (meja Magee di
+// depan fasad warung, x -24), Z2 lorong makanan (gerobak sate x -8 +
+// peti buah x -5), Z3 kerumunan (trotoar/jalan x -14..2, z 8..12,
+// string light), Z4 belakang lapak (peti + karung x -31,5, 1 lampu).
+//
+// Peta dunia (KampungWorld): fasad warung x -29..-19 (z 1,2..1,7, papan
+// di z 1,73), trotoar z 0..12, jalan z 12..21,2, bengkel x 15..29
+// (latar jauh, dinamai "LAPAK BUAH"). Magee berdiri DI BELAKANG meja
+// sulap di z 2,6 (celah 0,6 m ke meja z 3,2; checker PS butuh >=0,16 m).
+// Penonton berdiri di selatan meja (z 5..6,5). Karakter engine selalu
+// menghadap kamera (billboard) — arah hadap diatur lewat gaze.
+//
+// Aksi: 'present'/'eureka' sudah ada di rig (tidak perlu magicReveal
+// baru — konsep §3 poin 9: cek dulu present/eureka; cukup). Aksi
+// "menggigit koin" TIDAK ada di rig — korban1 diganti lean-in +
+// ekspresi kaget/bingung (dicatat di KIT_ADDITIONS.md).
+//
+// Topi: kilau (hatGlow 0..1) menyala saat benda keluar; koin/anting
+// muncul di atas meja mengikuti narasi (coinOut/earringOut, pop 8
+// frame); topi ditutup di end (hatClosed, penutup muncul).
+import {TOTAL, shotAt, W, cl, sm01} from '../../engine/core/clock';
+import {autoGaze, type Key} from '../../engine/core/staging';
+import {seq, type PersonP} from '../../engine/chars/rig';
+import type {CarP, MeterP, Things} from '../../engine/kits/downtown/street';
+import type {CartP} from '../../engine/kits/grocery/store';
+
+export {TOTAL, shotAt};
+export type Stage = {
+  people: PersonP[];
+  carts: CartP[];
+  extra: string[];
+  cars: CarP[];
+  meters: MeterP[];
+  things: Things;
+  clock: number;
+  nStoryCars: number;
+  /** kilau topi 0..1 (menyala saat benda keluar) */
+  hatGlow: number;
+  /** koin emas di atas meja 0..1 (pop-in) */
+  coinOut: number;
+  /** anting di atas meja 0..1 (pop-in) */
+  earringOut: number;
+  /** topi ditutup (end) */
+  hatClosed: boolean;
+};
+
+type V3 = [number, number, number];
+
+// jalan merangkak youngman di selidik: (-29.5, 5.2) -> (-25.7, 3.3)
+// (merangkak selama F17 EWS, selesai tepat sebelum cut F18 over-shoulder.
+// Titik akhir (-25.7, 3.3) dihitung dari geometri over-shoulder F18:
+// youngman ~1,8 m dari Magee (az -68), kamera az -80 fov 30 -> youngman
+// ~17° off-axis, sepotong kepala di tepi frame (pola Kopi F9).)
+function walkP(x0: number, z0: number, x1: number, z1: number, a: number, b: number, lf: number): V3 {
+  const u = cl((lf - a) / (b - a), 0, 1);
+  return [x0 + (x1 - x0) * u, 0, z0 + (z1 - z0) * u];
+}
+
+// kilau: naik 0->1 dalam 12 frame setelah kata w, turun setelah 40 frame
+function glowAt(lf: number, w: number): number {
+  if (lf < w) return 0;
+  if (lf < w + 40) return sm01(cl((lf - w) / 12, 0, 1));
+  return 1 - sm01(cl((lf - w - 40) / 12, 0, 1));
+}
+
+export function stage(f: number): Stage {
+  const s = shotAt(f);
+  const shot = s.name;
+  const lf = s.lf;
+  const P: PersonP[] = [];
+  const K: CarP[] = [];
+  const Mt: MeterP[] = [];
+  let clock = 18;
+  let hatGlow = 0;
+  let coinOut = 0;
+  let earringOut = 0;
+  let hatClosed = false;
+
+  if (shot === 'hook') {
+    // Z1 LAPAK SULAP + Z3 KERUMUNAN (senja, golden): Magee di balik meja,
+    // shopper + youngwoman menonton, 3 figuran kerumunan di latar (z 9,5-10,5)
+    // — grup WS membentang x -25,8..-10 sehingga kamera WS mundur cukup
+    // jauh untuk establishing (pola Kopi F1: WS butuh grup, bukan 1 orang).
+    clock = 18;
+    hatGlow = glowAt(lf, W('hook', 'mengeluarkan'));
+    P.push(
+      {
+        who: 'magee',
+        p: [-24, 0, 2.6],
+        ...seq(lf, [
+          [0, 'present', 'happy'],
+          [W('hook', 'mengeluarkan'), 'eureka', 'proud'],
+        ]),
+        gaze: 'cam',
+      },
+      {
+        who: 'shopper',
+        p: [-22.3, 0, 5.0],
+        ...seq(lf, [[0, 'idle', 'happy']]),
+        gaze: [-24, 1.0, 2.6],
+      },
+      {
+        who: 'youngwoman',
+        p: [-25.8, 0, 5.3],
+        ...seq(lf, [[0, 'idle', 'happy']]),
+        gaze: [-24, 1.0, 2.6],
+      },
+      {
+        who: 'shopper2',
+        p: [-14, 0, 9.5],
+        ...seq(lf, [[0, 'idle', 'happy']]),
+        gaze: [-24, 1.0, 2.6],
+      },
+      {
+        who: 'nurse',
+        p: [-10, 0, 10.5],
+        ...seq(lf, [[0, 'idle', 'neutral']]),
+        gaze: [-24, 1.0, 2.6],
+      },
+      {
+        who: 'preacher',
+        p: [-17, 0, 10.0],
+        ...seq(lf, [[0, 'idle', 'happy']]),
+        gaze: [-24, 1.0, 2.6],
+      },
+      {
+        // REV v6 (koreksi ref05/06 — kepadatan): 2 figuran lagi di depan
+        // lapak minuman/keranjang (z 8,5-9,0) — WS hook harus padat
+        // (kerumunan di depan lapak, seperti SPBU ref05: 5 motor +
+        // petugas + papan), bukan 3 orang di trotoar kosong. Hanya
+        // muncul di F1 WS (kamera MCU/ECU F2/F3 di z ~5-6, figuran ini
+        // di belakang kamera).
+        who: 'teacher',
+        p: [-12, 0, 8.5],
+        ...seq(lf, [[0, 'idle', 'happy']]),
+        gaze: [-24, 1.0, 2.6],
+      },
+      {
+        who: 'rancher',
+        p: [-6, 0, 9.0],
+        ...seq(lf, [[0, 'idle', 'neutral']]),
+        gaze: [-24, 1.0, 2.6],
+      },
+    );
+  } else if (shot === 'tokoh') {
+    // Z1 LAPAK SULAP (senja, golden): Magee mengangkat topi, koin emas
+    // keluar untuk shopper. Koin muncul (pop) saat kata "keluar".
+    clock = 18;
+    coinOut = lf < W('tokoh', 'keluar') ? 0 : sm01(cl((lf - W('tokoh', 'keluar')) / 8, 0, 1));
+    hatGlow = glowAt(lf, W('tokoh', 'keluar'));
+    P.push(
+      {
+        who: 'magee',
+        p: [-24, 0, 2.6],
+        ...seq(lf, [
+          [0, 'present', 'happy'],
+          [W('tokoh', 'keluar'), 'eureka', 'proud'],
+        ]),
+        gaze: 'cam',
+      },
+      {
+        // shopper di (-20.5, 5.2): DI BELAKANG kamera F4 (MS magee az 70)
+        // — posisi lama (-22.3, 5.0) berada 1,5 m di samping kamera dan
+        // proyeksinya "membungkus" hingga menutupi wajah Magee (OCCL).
+        who: 'shopper',
+        p: [-20.5, 0, 5.2],
+        ...seq(lf, [
+          [0, 'idle', 'happy'],
+          [W('tokoh', 'emas.'), 'bounce', 'surprised'],
+        ]),
+        gaze: [-24, 1.0, 2.6],
+      },
+    );
+  } else if (shot === 'korban1') {
+    // Z1 LAPAK SULAP (senja, golden): shopper menggigit koin — cokelat.
+    // Aksi "gigit" tidak ada di rig: shopper mencondongkan badan ke meja
+    // (lean = 'think'), lalu kaget ("Cokelat.") dan bingung ("manis?").
+    clock = 18;
+    coinOut = 1;
+    P.push({
+      who: 'shopper',
+      p: [-22.3, 0, 5.0],
+      ...seq(lf, [
+        [0, 'think', 'neutral'],
+        [W('korban1', 'Cokelat.'), 'shrug', 'surprised'],
+        [W('korban1', 'manis?'), 'shrug', 'confused'],
+      ]),
+      gaze: [-24, 1.0, 3.6],
+    });
+  } else if (shot === 'korban2') {
+    // Z3 KERUMUNAN (malam, workshop): youngwoman berharap di tengah
+    // kerumunan; anting keluar dari topi (Z1) saat kata "Keluar" — cut
+    // ECU ke meja. Anting tetap di meja sampai akhir beat.
+    clock = 19;
+    earringOut = lf < W('korban2', 'Keluar') ? 0 : sm01(cl((lf - W('korban2', 'Keluar')) / 8, 0, 1));
+    hatGlow = glowAt(lf, W('korban2', 'Keluar'));
+    P.push(
+      {
+        who: 'youngwoman',
+        p: [-8, 0, 9.0],
+        ...seq(lf, [
+          [0, 'think', 'happy'],
+          [W('korban2', 'Keluar'), 'shrug', 'surprised'],
+          [W('korban2', 'padahal'), 'shrug', 'confused'],
+        ]),
+        gaze: [-8, 1.2, 12],
+      },
+      {
+        who: 'shopper2',
+        p: [-11.5, 0, 9.8],
+        ...seq(lf, [[0, 'idle', 'happy']]),
+        gaze: [-8, 1.0, 9.0],
+      },
+      {
+        who: 'nurse',
+        p: [-5.0, 0, 10.0],
+        ...seq(lf, [[0, 'idle', 'neutral']]),
+        gaze: [-8, 1.0, 9.0],
+      },
+      {
+        who: 'preacher',
+        p: [-12.5, 0, 7.5],
+        ...seq(lf, [[0, 'idle', 'happy']]),
+        gaze: [-8, 1.0, 9.0],
+      },
+      {
+        // REV v6 (koreksi ref05/06 — kepadatan): 2 figuran lagi — WS
+        // kerumunan (F10) harus padat seperti WS SPBU ref05 (bukan
+        // 4 orang di lapangan kosong). Di F11 CU youngwoman, keduanya
+        // ~45° off-axis (di luar fov CU) sehingga tidak masuk frame.
+        who: 'teacher',
+        p: [-13.5, 0, 8.0],
+        ...seq(lf, [[0, 'idle', 'happy']]),
+        gaze: [-8, 1.0, 9.0],
+      },
+      {
+        who: 'rancher',
+        p: [-3, 0, 8.5],
+        ...seq(lf, [[0, 'idle', 'neutral']]),
+        gaze: [-8, 1.0, 9.0],
+      },
+    );
+  } else if (shot === 'bukti') {
+    // Z1 LAPAK SULAP (malam, workshop): oldman memeriksa koin + anting
+    // di atas meja; Magee menonton dari balik meja.
+    clock = 19;
+    coinOut = 1;
+    earringOut = 1;
+    P.push(
+      {
+        who: 'oldman',
+        p: [-21.8, 0, 5.2],
+        ...seq(lf, [
+          [0, 'think', 'suspicious'],
+          [W('bukti', 'Selalu'), 'point', 'suspicious'],
+          [W('bukti', 'Tidak'), 'shrug', 'confused'],
+        ]),
+        gaze: [-24, 1.0, 3.6],
+      },
+      {
+        who: 'magee',
+        p: [-24, 0, 2.6],
+        ...seq(lf, [[0, 'idle', 'neutral']]),
+        gaze: [-21.8, 1.0, 5.2],
+      },
+    );
+  } else if (shot === 'selidik') {
+    // Z4 BELAKANG LAPAK (malam, golden): youngman merangkak dari balik
+    // peti (-29.5, 5.2) ke posisi mengintai (-25.7, 3.3) selama F17 EWS;
+    // F18 over-shoulder dari belakangnya ke arah meja Magee.
+    // REV v2 (still 9 Des 2026): aksi jalan 'lookSide' (berdiri tegak,
+    // menoleh) diganti 'tiredWalk' (membungkuk, langkah pelan) — di
+    // still f0800 youngman terbaca berjalan biasa di trotoar kosong,
+    // bukan menyelinap. 'tiredWalk' adalah postur membungkuk terdekat
+    // yang dimiliki rig untuk "merangkak/mengintai".
+    clock = 19;
+    const p = walkP(-29.5, 5.2, -25.7, 3.3, 0, W('selidik', 'Magee'), lf);
+    P.push(
+      {
+        who: 'youngman',
+        p,
+        ...seq(lf, [
+          [0, 'tiredWalk', 'suspicious'],
+          [W('selidik', 'menyentuh'), 'think', 'determined'],
+        ]),
+        gaze: [-24, 1.1, 3.6],
+      },
+      {
+        who: 'magee',
+        p: [-24, 0, 2.6],
+        ...seq(lf, [[0, 'present', 'happy']]),
+        gaze: 'cam',
+      },
+    );
+  } else if (shot === 'temu') {
+    // KILAS BALIK day: F20-F21 Magee mendengarkan di Z2 lorong makanan
+    // (gerobak sate), F22 Magee menyiapkan koin di dalam topi (Z1).
+    // Teleport Z2->Z1 terjadi TEPAT pada cut F21->F22 (kata "menyiapkan"):
+    // bila teleport terjadi di tengah F21, smoothing anchor (track 10)
+    // menarik kamera melintasi pasar dan OCCL menembus meja — jangan
+    // pindahkan trigger ini ke kata sebelum "menyiapkan".
+    clock = 12;
+    if (lf < W('temu', 'menyiapkan')) {
+      P.push({
+        who: 'magee',
+        p: [-8, 0, 5.5],
+        ...seq(lf, [
+          [0, 'think', 'neutral'],
+          [W('temu', 'mendengarkan'), 'lookSide', 'surprised'],
+        ]),
+        gaze: [-8, 1.2, 4.5],
+      });
+      // REV v6 (koreksi ref05/06 — kepadatan): 1 figuran di tepi
+      // gerobak sate (-6.5, 4.8) — latar F20 MCU / F21 CU tidak boleh
+      // hanya gerobak + langit; ada orang di lapak sebelah. ~25°
+      // off-axis dari kamera MCU (di tepi frame), tidak menutupi Magee.
+      P.push({
+        who: 'nurse',
+        p: [-6.5, 0, 4.8],
+        ...seq(lf, [[0, 'idle', 'happy']]),
+        gaze: [-8, 1.0, 4.5],
+      });
+    } else {
+      coinOut = lf < W('temu', 'menyiapkan') ? 0 : sm01(cl((lf - W('temu', 'menyiapkan')) / 8, 0, 1));
+      P.push({
+        who: 'magee',
+        p: [-24, 0, 2.6],
+        ...seq(lf, [[W('temu', 'Lalu'), 'present', 'happy']]),
+        gaze: 'cam',
+      });
+    }
+  } else if (shot === 'penjelasan') {
+    // Z1 LAPAK SULAP (malam, golden): Magee menjelaskan — topi bukan
+    // sihir; koin + anting tergeletak di samping topi sebagai bukti.
+    // REV v2b (gates 9 Des 2026): percobaan "Magee melangkah ke samping
+    // meja (-22.5, 3.5)" DIBATALKAN — ia mendarat 0,75 m dari kamera
+    // F24 CU bukti (az 120), sehingga FGBLOCK 23 frame (Magee menutupi
+    // 100% frame) + CAMFACE saat kamera F23->F24 dan F24->F25 melintas
+    // 0,38-0,49 m dari kepalanya. Magee TETAP di balik meja (-24, 2.6)
+    // seperti v1 (F24 aman: ia 25° off-axis, 2 m dari kamera). Cacat
+    // visual F23 (meja memenuhi setengah frame) diperbaiki dari sisi
+    // KAMERA: F23 el 5 -> 12 (takes.ts) — kamera lebih tinggi, garis
+    // pandang melompati meja, meja jadi permukaan di bawah frame, bukan
+    // dinding ungu.
+    clock = 19;
+    coinOut = 1;
+    earringOut = 1;
+    hatGlow = lf < W('penjelasan', 'disiapkan') ? 0 : sm01(cl((lf - W('penjelasan', 'disiapkan')) / 12, 0, 1)) * 0.5;
+    P.push({
+      who: 'magee',
+      p: [-24, 0, 2.6],
+      talk: true,
+      ...seq(lf, [
+        [0, 'talk', 'neutral'],
+        [W('penjelasan', 'disiapkan'), 'eureka', 'proud'],
+        [W('penjelasan', 'ingatan,'), 'proud', 'proud'],
+      ]),
+      gaze: 'cam',
+    });
+  } else if (shot === 'end') {
+    // Z1+Z3 (malam, workshop): "besok malam" — Magee DUDUK di peti
+    // (-22.7, 2.9, hip 0,5 m, peti TIDAK didaftarkan di solids — pola
+    // Kopi), topi DITUTUP di atas meja, 4 penonton berdiri mendengarkan.
+    clock = 19;
+    coinOut = 1;
+    earringOut = 1;
+    hatClosed = lf >= W('end', 'menutup');
+    P.push(
+      {
+        who: 'magee',
+        p: [-22.7, 0, 2.9],
+        sit: true,
+        ...seq(lf, [
+          [0, 'idle', 'happy'],
+          [W('end', 'duduk,'), 'think', 'neutral'],
+        ]),
+        gaze: 'cam',
+      },
+      {
+        // REV v6 (F27 MS -> CU): busur digeser z 4.4-4.7 -> 5.3-5.6.
+        // Kamera CU F27 (az 0, D ~1,2 m) berada di z ~4,1 — busur lama
+        // (z 4,4-4,7) berada 0,3-0,6 m DI DEPAN kamera dan 1,3-1,5 m
+        // di sampingnya, sehingga proyeksi youngman/oldman "membungkus"
+        // dan menutupi 100% frame (FGBLOCK 25 frame + OCCL 7 frame di
+        // gates v6 pertama). Busur baru (z 5,3-5,6) berada 1,2-1,5 m di
+        // depan kamera CU tapi 43-47° off-axis — DI LUAR fov sempit CU
+        // (fov 40, setengah-sudut horizontal ~12°) sehingga tidak masuk
+        // frame. Di F26 FS (kamera z ~11) busur tetap jadi bagian grup.
+        // Di F28 MCU (kamera z ~4,9) keempatnya 0,4-0,7 m di depan
+        // kamera tapi 50°+ off-axis — juga di luar frame.
+        who: 'shopper',
+        p: [-20.5, 0, 5.3],
+        ...seq(lf, [[0, 'idle', 'happy']]),
+        gaze: [-22.7, 1.0, 2.9],
+      },
+      {
+        who: 'youngwoman',
+        p: [-25.3, 0, 5.3],
+        ...seq(lf, [[0, 'idle', 'happy']]),
+        gaze: [-22.7, 1.0, 2.9],
+      },
+      {
+        who: 'oldman',
+        p: [-20.5, 0, 6.2],
+        ...seq(lf, [[0, 'idle', 'happy']]),
+        gaze: [-22.7, 1.0, 2.9],
+      },
+      {
+        // REV v6b: youngman (-24.0, 5.6) -> (-24.8, 6.2) — FGBLOCK
+        // end2 2 frame (f1656-1658, akhir video): ia 0,8 m DI BELAKANG
+        // kamera MCU F28 (z 4,79 di akhir push-in) dan 1,6 m di samping,
+        // sehingga proyeksinya "membungkus" dan menutupi subjek saat
+        // kamera paling dekat. Digeser 1 m lebih jauh (jarak 1,83 ->
+        // 2,82 m) supaya proyeksi terbungkusnya keluar frame. Oldman
+        // ikut digeser (-21.2, 5.6) -> (-20.5, 6.2) dengan alasan sama.
+        who: 'youngman',
+        p: [-24.8, 0, 6.2],
+        ...seq(lf, [[0, 'idle', 'happy']]),
+        gaze: [-22.7, 1.0, 2.9],
+      },
+    );
+  }
+
+  autoGaze(P, Mt);
+  return {
+    people: P,
+    carts: [],
+    extra: [],
+    cars: K,
+    meters: Mt,
+    things: {},
+    clock,
+    nStoryCars: K.length,
+    hatGlow,
+    coinOut,
+    earringOut,
+    hatClosed,
+  };
+}

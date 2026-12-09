@@ -1,0 +1,673 @@
+// Set & hero props for "Topi Pesulap Pasar Malam" (9 Des 2026)
+// 1 dunia: pasar malam (KampungWorld, papan "PASAR MALAM" di fasad
+// warung + bengkel dinamai "LAPAK BUAH" sebagai latar jauh).
+// NEW props (story-local, bergaya kit — primitif + warna datar):
+//   MagicTableProp — meja sulap ungu di depan fasad (-24, 3.6) + papan
+//                     "SULAP MAGEE" di muka meja (teks dunia).
+//   MagicHatProp   — topi sulap hitam (brim + mahkota tinggi + pita
+//                     ungu + gesper emas) di atas meja; kilau (pointLight
+//                     + glow sprite, dari st.hatGlow) saat benda keluar;
+//                     penutup muncul saat st.hatClosed (end).
+//   CoinProp       — koin emas di atas meja (pop-in, st.coinOut).
+//   EarringProp    — anting emas + manik merah di atas meja (pop-in,
+//                     st.earringOut).
+//   WandProp       — tongkat sulap tergeletak di atas meja.
+//   GiftSackProp   — karung hadiah di samping meja + di Z4.
+//   FoodCartProp   — gerobak sate (Z2) + papan "SATE AYAM 10K" + tusuk
+//                     sate + uap (bola putih transparan, statis — engine
+//                     tidak punya partikel/asap).
+//   FruitCrateProp — peti apel + jeruk (Z2).
+//   JarStallProp   — meja kecil + 3 toples + papan "KACANG 5K" (Z2/Z3).
+//   StringLights   — 2 tiang + kabel melengkung + 8 bohlam warna (Z3).
+//   BackCratesProp — peti + karung + topi cadangan + tiang lampu (Z4).
+//   SeatCrateProp  — peti duduk Magee di end (-22.7, 2.9).
+//   REV v6 (koreksi ref05/06): MarketArch (gapura "PASAR MALAM" 8 m),
+//   DrinkStallProp (lapak "ES TEH 5K"), GoodsRow (keranjang di trotoar),
+//   FlagPoles (3 tiang bendera, memecah langit), DarkCanopy (kanopi
+//   gelap Z4, kontras), BackdropFence (pagar kayu gelap barat).
+//   Detail prop: permata emas di topi + koin, kait anting, papan SULAP
+//   MAGEE diperbesar 1,1 -> 1,35 m.
+// Reused: <KampungWorld>, kit <Warung> pointLight hangat.
+// Zona: Z1 lapak sulap, Z2 lorong makanan, Z3 kerumunan, Z4 belakang lapak.
+import React from 'react';
+import * as THREE from 'three';
+import type {Tod} from '../../engine/look/look';
+import {KampungWorld} from '../../engine/kits/spbu/spbu';
+import type {Stage} from './stage';
+import {SHOT_START} from './timeline';
+
+export const AUDIO: {voice: string | null; bed: string | null} = {voice: null, bed: null};
+export const useSetData = () => null;
+
+type P = {d: null; f: number; st: Stage; cam: THREE.Vector3; vel: (THREE.Vector3 | null)[]; tod: Tod};
+
+// ---- canvas sign (pola kit: teks dicat ke canvas -> CanvasTexture) ----
+const signCache = new Map<string, THREE.Texture>();
+const signTex = (text: string, bg = '#241726', fg = '#ffe24a', w = 512, h = 256) => {
+  const k = [text, bg, fg].join('|');
+  if (!signCache.has(k)) {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const g = c.getContext('2d')!;
+    g.fillStyle = bg; g.fillRect(0, 0, w, h);
+    g.strokeStyle = fg; g.lineWidth = 10; g.strokeRect(10, 10, w - 20, h - 20);
+    g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const L = text.split('\n');
+    let fs = 92;
+    g.font = `900 ${fs}px "Archivo Black", Impact, sans-serif`;
+    while (Math.max(...L.map((s) => g.measureText(s).width)) > w * 0.86 && fs > 20) { fs -= 4; g.font = `900 ${fs}px "Archivo Black", Impact, sans-serif`; }
+    L.forEach((s, i) => g.fillText(s, w / 2, h / 2 + (i - (L.length - 1) / 2) * fs * 1.15));
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    signCache.set(k, t);
+  }
+  return signCache.get(k)!;
+};
+
+// ---- glow sprite radial (kilau topi) ----
+const glowCache = new Map<string, THREE.Texture>();
+const glowTex = () => {
+  if (!glowCache.has('g')) {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 128;
+    const g = c.getContext('2d')!;
+    const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    r.addColorStop(0, 'rgba(255,220,140,1)');
+    r.addColorStop(0.4, 'rgba(255,190,90,0.55)');
+    r.addColorStop(1, 'rgba(255,180,80,0)');
+    g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    glowCache.set('g', t);
+  }
+  return glowCache.get('g')!;
+};
+
+// ---- meja sulap ungu + papan "SULAP MAGEE" ----
+// Footprint x -24.8..-23.2, z 3.2..4.0, tinggi 0.95 (lihat solids.ts).
+const MagicTableProp: React.FC = () => (
+  <group name="meja_sulap_0800">
+    {/* kaki */}
+    {[[-24.6, 3.35], [-23.4, 3.35], [-24.6, 3.85], [-23.4, 3.85]].map(([x, z], i) => (
+      <mesh key={i} position={[x, 0.45, z]} castShadow>
+        <boxGeometry args={[0.08, 0.9, 0.08]} />
+        <meshStandardMaterial color="#4a2a6a" roughness={0.7} />
+      </mesh>
+    ))}
+    {/* taplak ungu menggantung */}
+    <mesh position={[-24, 0.68, 3.6]} castShadow receiveShadow>
+      <boxGeometry args={[1.65, 0.55, 0.85]} />
+      <meshStandardMaterial color="#6b3fa0" roughness={0.8} />
+    </mesh>
+    {/* papan atas */}
+    <mesh position={[-24, 0.95, 3.6]} castShadow receiveShadow>
+      <boxGeometry args={[1.6, 0.06, 0.8]} />
+      <meshStandardMaterial color="#3a2060" roughness={0.6} />
+    </mesh>
+    {/* papan nama di muka meja, menghadap penonton (+z).
+        REV v6 (koreksi ref05/06 — teks dunia besar): 1,1 x 0,42 m →
+        1,35 x 0,5 m — papan lapak harus sebesar papan referensi
+        ("BENGKEL MOTOR", "NOTA SERVIS Rp200.000"), bukan kecil di latar. */}
+    <mesh position={[-24, 0.68, 4.04]}>
+      <planeGeometry args={[1.35, 0.5]} />
+      <meshBasicMaterial map={signTex('SULAP\nMAGEE', '#2a1040', '#ffd23c', 512, 256)} />
+    </mesh>
+  </group>
+);
+
+// ---- topi sulap di atas meja ----
+// Pusat (-24, 0.98, 3.55): brim r 0.28 + mahkota r 0.17/0.19 tinggi 0.34
+// + pita ungu + gesper emas. Kilau = pointLight hangat + glow sprite
+// menghadap kamera (ry dari posisi kamera), opacity = hatGlow.
+// Penutup (disc) muncul saat hatClosed (end: Magee menutup topi).
+const MagicHatProp: React.FC<{glow: number; closed: boolean; cam: THREE.Vector3}> = ({glow, closed, cam}) => {
+  const ry = Math.atan2(cam.x - -24, cam.z - 3.55);
+  return (
+    <group position={[-24, 0.98, 3.55]} name="topi_sulap_0800">
+      {/* brim */}
+      <mesh position={[0, 0.01, 0]} castShadow>
+        <cylinderGeometry args={[0.28, 0.28, 0.02, 24]} />
+        <meshStandardMaterial color="#1b1c24" roughness={0.5} />
+      </mesh>
+      {/* mahkota */}
+      <mesh position={[0, 0.19, 0]} castShadow>
+        <cylinderGeometry args={[0.165, 0.185, 0.34, 24]} />
+        <meshStandardMaterial color="#1b1c24" roughness={0.5} />
+      </mesh>
+      {/* pita ungu */}
+      <mesh position={[0, 0.06, 0]}>
+        <cylinderGeometry args={[0.19, 0.19, 0.07, 24]} />
+        <meshStandardMaterial color="#6b3fa0" roughness={0.6} />
+      </mesh>
+      {/* gesper emas di depan (menghadap penonton) */}
+      <mesh position={[0, 0.06, 0.19]}>
+        <boxGeometry args={[0.06, 0.05, 0.015]} />
+        <meshStandardMaterial color="#f4bc2a" roughness={0.3} metalness={0.5} />
+      </mesh>
+      {/* REV v6 (koreksi ref05/06 — prop detail): permata emas di depan
+          mahkota (octahedron, menangkap cahaya) — topi sulap harus punya
+          detail terbaca seperti guci naga emas ref02, bukan bentuk polos. */}
+      <mesh position={[0, 0.24, 0.17]}>
+        <octahedronGeometry args={[0.035, 0]} />
+        <meshStandardMaterial color="#ffd23c" roughness={0.2} metalness={0.7} />
+      </mesh>
+      {/* penutup saat topi ditutup (end) */}
+      {closed && (
+        <mesh position={[0, 0.37, 0]} castShadow>
+          <cylinderGeometry args={[0.17, 0.17, 0.02, 24]} />
+          <meshStandardMaterial color="#2a1040" roughness={0.6} />
+        </mesh>
+      )}
+      {/* kilau: lampu + sprite (hanya saat glow > 0) */}
+      {glow > 0.01 && (
+        <>
+          <pointLight position={[0, 0.5, 0]} intensity={glow * 9} distance={5} decay={1.6} color="#ffd97a" />
+          <mesh position={[0, 0.25, 0]} rotation={[0, ry, 0]}>
+            <planeGeometry args={[1.1, 1.1]} />
+            <meshBasicMaterial map={glowTex()} transparent opacity={glow * 0.75} depthWrite={false} blending={THREE.AdditiveBlending} />
+          </mesh>
+        </>
+      )}
+    </group>
+  );
+};
+
+// ---- koin emas di atas meja (pop-in) ----
+const CoinProp: React.FC<{k: number}> = ({k}) => {
+  if (k < 0.01) return null;
+  return (
+    <group position={[-23.55, 0.99, 3.45]} scale={k} name="koin_emas_0800">
+      <mesh position={[0, 0.008, 0]} castShadow>
+        <cylinderGeometry args={[0.055, 0.055, 0.016, 20]} />
+        <meshStandardMaterial color="#f4bc2a" roughness={0.3} metalness={0.5} />
+      </mesh>
+      <mesh position={[0, 0.017, 0]}>
+        <cylinderGeometry args={[0.04, 0.04, 0.004, 20]} />
+        <meshStandardMaterial color="#ffe9a0" roughness={0.25} metalness={0.5} />
+      </mesh>
+      {/* REV v6 (koreksi ref05/06 — prop detail): permata kecil di tengah
+          koin (octahedron emas) — di ECU koin harus terbaca detailnya,
+          seperti display angka "66.200" ref05, bukan cakram polos. */}
+      <mesh position={[0, 0.022, 0]}>
+        <octahedronGeometry args={[0.014, 0]} />
+        <meshStandardMaterial color="#ffd23c" roughness={0.2} metalness={0.7} />
+      </mesh>
+    </group>
+  );
+};
+
+// ---- anting emas + manik merah di atas meja (pop-in) ----
+const EarringProp: React.FC<{k: number}> = ({k}) => {
+  if (k < 0.01) return null;
+  return (
+    <group position={[-24.45, 0.99, 3.45]} scale={k} rotation={[0, 0.5, 0]} name="anting_0800">
+      {/* lingkaran emas tergeletak miring */}
+      <mesh position={[0, 0.012, 0]} rotation={[-Math.PI / 2 + 0.35, 0, 0]} castShadow>
+        <torusGeometry args={[0.035, 0.008, 8, 20]} />
+        <meshStandardMaterial color="#f4bc2a" roughness={0.3} metalness={0.5} />
+      </mesh>
+      {/* manik merah */}
+      <mesh position={[0, 0.014, 0.03]}>
+        <sphereGeometry args={[0.013, 10, 8]} />
+        <meshStandardMaterial color="#c8372a" roughness={0.3} />
+      </mesh>
+      {/* REV v6 (koreksi ref05/06 — prop detail): kait anting (busur torus
+          emas di atas cincin) — anting harus terbaca sebagai anting
+          (cincin + kait + manik), bukan sekadar cincin polos. */}
+      <mesh position={[0, 0.035, -0.01]} rotation={[0, 0, 0.6]}>
+        <torusGeometry args={[0.016, 0.004, 6, 12, 4.2]} />
+        <meshStandardMaterial color="#f4bc2a" roughness={0.3} metalness={0.5} />
+      </mesh>
+    </group>
+  );
+};
+
+// ---- tongkat sulap tergeletak di atas meja ----
+const WandProp: React.FC = () => (
+  <group position={[-24, 0.99, 3.9]} rotation={[0, 0.35, 0]} name="tongkat_0800">
+    <mesh position={[0, 0.012, 0]} rotation={[0, 0, Math.PI / 2]} castShadow>
+      <cylinderGeometry args={[0.012, 0.012, 0.7, 8]} />
+      <meshStandardMaterial color="#1b1c24" roughness={0.5} />
+    </mesh>
+    <mesh position={[0.36, 0.012, 0]}>
+      <sphereGeometry args={[0.02, 10, 8]} />
+      <meshStandardMaterial color="#f4f1e2" roughness={0.3} />
+    </mesh>
+  </group>
+);
+
+// ---- karung hadiah ----
+const GiftSack: React.FC<{p: [number, number, number]; s?: number}> = ({p, s = 1}) => (
+  <group position={p} scale={s} name="karung_hadiah_0800">
+    {/* REV v2 (still 9 Des 2026): bola r 0,32 m (diameter 0,64 m) terbaca
+        sebagai BALON cokelat raksasa di f0860 (sebesar torso youngman).
+        Karung hadiah diperkecil ke r 0,2 m (diameter 0,4 m) dan
+        dipipihkan (scale y 0,75) supaya terbaca karung, bukan bola. */}
+    <mesh position={[0, 0.13, 0]} castShadow>
+      <sphereGeometry args={[0.2, 12, 10]} />
+      <meshStandardMaterial color="#8a5a32" roughness={0.8} />
+    </mesh>
+    <mesh position={[0, 0.13, 0]} scale={[1, 0.75, 1]}>
+      <sphereGeometry args={[0.2, 12, 10]} />
+      <meshStandardMaterial color="#8a5a32" roughness={0.8} />
+    </mesh>
+    <mesh position={[0, 0.3, 0]}>
+      <cylinderGeometry args={[0.03, 0.08, 0.08, 10]} />
+      <meshStandardMaterial color="#5f3f24" roughness={0.8} />
+    </mesh>
+  </group>
+);
+
+// ---- gerobak sate (Z2 lorong makanan) ----
+// Footprint x -9.0..-7.0, z 3.9..5.1, tinggi 1.5 (lihat solids.ts).
+const FoodCartProp: React.FC = () => (
+  <group name="gerobak_sate_0800">
+    {/* roda */}
+    {[[-8.95, 4.15], [-8.95, 4.85]].map(([x, z], i) => (
+      <mesh key={i} position={[x, 0.22, z]} rotation={[0, 0, Math.PI / 2]} castShadow>
+        <cylinderGeometry args={[0.22, 0.22, 0.06, 16]} />
+        <meshStandardMaterial color="#26222a" roughness={0.7} />
+      </mesh>
+    ))}
+    {/* badan */}
+    <mesh position={[-8, 0.75, 4.5]} castShadow receiveShadow>
+      <boxGeometry args={[1.8, 0.7, 0.9]} />
+      <meshStandardMaterial color="#7a3b22" roughness={0.7} />
+    </mesh>
+    <mesh position={[-8, 1.12, 4.5]} castShadow>
+      <boxGeometry args={[1.9, 0.05, 1.0]} />
+      <meshStandardMaterial color="#a9713f" roughness={0.6} />
+    </mesh>
+    {/* panggangan + tusuk sate */}
+    <mesh position={[-8.3, 1.16, 4.5]} castShadow>
+      <boxGeometry args={[0.7, 0.05, 0.5]} />
+      <meshStandardMaterial color="#26222a" roughness={0.6} />
+    </mesh>
+    {[-0.25, -0.08, 0.09, 0.26].map((dx, i) => (
+      <mesh key={i} position={[-8.3 + dx, 1.2, 4.5]} rotation={[0, 0, Math.PI / 2]} castShadow>
+        <cylinderGeometry args={[0.012, 0.012, 0.4, 6]} />
+        <meshStandardMaterial color={i % 2 === 0 ? '#c98f3e' : '#8a5a32'} roughness={0.6} />
+      </mesh>
+    ))}
+    {/* uap (bola putih transparan, statis — engine tidak punya partikel) */}
+    {[[0, 1.45, 0], [0.12, 1.62, 0.05], [-0.1, 1.78, -0.04]].map(([dx, y, dz], i) => (
+      <mesh key={i} position={[-8.3 + dx, y, 4.5 + dz]}>
+        <sphereGeometry args={[0.09 + i * 0.02, 10, 8]} />
+        <meshBasicMaterial color="#f4f1e2" transparent opacity={0.22} depthWrite={false} />
+      </mesh>
+    ))}
+    {/* tiang + atap garis merah-putih */}
+    {[[-8.85, 3.95], [-7.15, 3.95], [-8.85, 5.05], [-7.15, 5.05]].map(([x, z], i) => (
+      <mesh key={i} position={[x, 1.5, z]} castShadow>
+        <cylinderGeometry args={[0.03, 0.03, 0.8, 8]} />
+        <meshStandardMaterial color="#5f3f24" roughness={0.7} />
+      </mesh>
+    ))}
+    {[0, 1, 2, 3].map((i) => (
+      <mesh key={i} position={[-8.65 + i * 0.45, 1.92, 4.5]} castShadow>
+        <boxGeometry args={[0.45, 0.04, 1.2]} />
+        <meshStandardMaterial color={i % 2 === 0 ? '#c8372a' : '#f4f1e2'} roughness={0.7} />
+      </mesh>
+    ))}
+    {/* papan menu di muka gerobak */}
+    <mesh position={[-8, 0.72, 4.97]}>
+      <planeGeometry args={[1.2, 0.5]} />
+      <meshBasicMaterial map={signTex('SATE AYAM\n10K', '#3a2418', '#ffe9b0', 512, 256)} />
+    </mesh>
+    {/* lampu hangat gerobak */}
+    <pointLight position={[-8, 2.0, 4.5]} intensity={5} distance={7} decay={1.6} color="#ffb36a" />
+  </group>
+);
+
+// ---- peti buah (Z2) ----
+const FruitCrateProp: React.FC = () => (
+  <group position={[-5, 0, 4.2]} name="peti_buah_0800">
+    <mesh position={[0, 0.25, 0]} castShadow receiveShadow>
+      <boxGeometry args={[1.2, 0.5, 0.8]} />
+      <meshStandardMaterial color="#8a5a32" roughness={0.7} />
+    </mesh>
+    {/* apel merah + jeruk */}
+    {[[-0.35, 0.55, -0.15], [-0.1, 0.55, 0.15], [0.15, 0.55, -0.1], [0.4, 0.55, 0.12], [-0.22, 0.68, 0.05], [0.28, 0.68, -0.18]].map(([x, y, z], i) => (
+      <mesh key={i} position={[x, y, z]} castShadow>
+        <sphereGeometry args={[0.09, 10, 8]} />
+        <meshStandardMaterial color={i % 2 === 0 ? '#c8372a' : '#e8662a'} roughness={0.5} />
+      </mesh>
+    ))}
+  </group>
+);
+
+// ---- meja kecil + 3 toples + papan "KACANG 5K" (Z2/Z3) ----
+const JarStallProp: React.FC = () => (
+  <group position={[-1, 0, 4.5]} name="lapak_kacang_0800">
+    <mesh position={[0, 0.4, 0]} castShadow receiveShadow>
+      <boxGeometry args={[1.2, 0.06, 0.7]} />
+      <meshStandardMaterial color="#a9713f" roughness={0.7} />
+    </mesh>
+    {[[-0.4, 0], [0, 0.05], [0.4, -0.05]].map(([x, z], i) => (
+      <mesh key={i} position={[x, 0.2, z]} castShadow>
+        <cylinderGeometry args={[0.05, 0.05, 0.36, 10]} />
+        <meshStandardMaterial color="#5f3f24" roughness={0.6} />
+      </mesh>
+    ))}
+    {[-0.4, 0, 0.4].map((x, i) => (
+      <mesh key={'j' + i} position={[x, 0.62, i === 1 ? 0.05 : i === 2 ? -0.05 : 0]}>
+        <cylinderGeometry args={[0.11, 0.11, 0.22, 14]} />
+        <meshStandardMaterial color={['#c98f3e', '#8a5a32', '#d9a04a'][i]} roughness={0.4} />
+      </mesh>
+    ))}
+    <mesh position={[0, 0.62, 0.37]}>
+      <planeGeometry args={[0.9, 0.4]} />
+      <meshBasicMaterial map={signTex('KACANG\n5K', '#2a5f9a', '#ffe9b0', 512, 256)} />
+    </mesh>
+  </group>
+);
+
+// ---- string light (Z3 kerumunan): 2 tiang + kabel + 8 bohlam warna ----
+const StringLights: React.FC = () => {
+  const pts: [number, number, number][] = [[-14, 2.6, 7.5], [-11, 2.2, 7.5], [-8, 2.15, 7.5], [-5, 2.2, 7.5], [-2, 2.6, 7.5]];
+  const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)));
+  const wire = new THREE.TubeGeometry(curve, 20, 0.012, 6, false);
+  const cols = ['#ff5a3c', '#ffd23c', '#4ade80', '#5aa8ff'];
+  return (
+    <group name="string_light_0800">
+      {[[-14, 7.5], [-2, 7.5]].map(([x, z], i) => (
+        <mesh key={i} position={[x, 1.3, z]} castShadow>
+          <cylinderGeometry args={[0.05, 0.06, 2.6, 8]} />
+          <meshStandardMaterial color="#5f3f24" roughness={0.7} />
+        </mesh>
+      ))}
+      <mesh geometry={wire} material={new THREE.MeshStandardMaterial({color: '#1b1c24', roughness: 0.7})} />
+      {Array.from({length: 8}, (_, i) => {
+        const q = curve.getPoint(0.08 + (i / 7) * 0.84);
+        return (
+          <mesh key={i} position={[q.x, q.y - 0.09, q.z]}>
+            <sphereGeometry args={[0.055, 10, 8]} />
+            <meshBasicMaterial color={cols[i % 4]} />
+          </mesh>
+        );
+      })}
+    </group>
+  );
+};
+
+// ---- peti + karung + topi cadangan + tiang lampu (Z4 belakang lapak) ----
+const BackCratesProp: React.FC = () => (
+  <group name="belakang_lapak_0800">
+    {/* peti bawah + peti atas */}
+    <mesh position={[-31.5, 0.45, 5.5]} castShadow receiveShadow>
+      <boxGeometry args={[0.9, 0.9, 0.9]} />
+      <meshStandardMaterial color="#8a5a32" roughness={0.8} />
+    </mesh>
+    <mesh position={[-31.5, 1.25, 5.5]} castShadow>
+      <boxGeometry args={[0.7, 0.7, 0.7]} />
+      <meshStandardMaterial color="#a9713f" roughness={0.8} />
+    </mesh>
+    {/* topi cadangan di atas peti */}
+    <group position={[-31.5, 1.6, 5.5]}>
+      <mesh position={[0, 0.01, 0]} castShadow>
+        <cylinderGeometry args={[0.24, 0.24, 0.02, 20]} />
+        <meshStandardMaterial color="#1b1c24" roughness={0.5} />
+      </mesh>
+      <mesh position={[0, 0.16, 0]} castShadow>
+        <cylinderGeometry args={[0.14, 0.16, 0.3, 20]} />
+        <meshStandardMaterial color="#1b1c24" roughness={0.5} />
+      </mesh>
+    </group>
+    {/* karung */}
+    <GiftSack p={[-30.5, 0, 7.0]} s={0.9} />
+    <GiftSack p={[-31.8, 0, 7.2]} s={0.75} />
+    {/* tiang lampu tunggal */}
+    <mesh position={[-31.5, 1.1, 4.2]} castShadow>
+      <cylinderGeometry args={[0.04, 0.05, 2.2, 8]} />
+      <meshStandardMaterial color="#26222a" roughness={0.7} />
+    </mesh>
+    <mesh position={[-31.5, 2.22, 4.2]}>
+      <sphereGeometry args={[0.09, 10, 8]} />
+      <meshBasicMaterial color="#ffd97a" />
+    </mesh>
+    {/* REV v6: lampu Z4 diperkuat 5 -> 8, jarak 6 -> 5 m — satu-satunya
+        sumber hangat di bawah kanopi gelap (DarkCanopy), jadi kolam
+        cahaya di zona gelap, bukan terang merata. */}
+    <pointLight position={[-31.5, 2.1, 4.2]} intensity={8} distance={5} decay={1.6} color="#ffb36a" />
+  </group>
+);
+
+// ---- peti duduk Magee (end) ----
+const SeatCrateProp: React.FC = () => (
+  <group position={[-22.7, 0, 2.9]} name="peti_duduk_0800">
+    {/* REV v2 (still 9 Des 2026): 1,0 x 0,5 x 0,8 m TERLALU BESAR —
+        di f1640 (MCU end) peti memenuhi ~45% bawah frame seperti peti
+        mati; di f0200 (MS tokoh) peti jadi kotak cokelat besar di
+        foreground. Bangku kecil 0,55 x 0,5 x 0,45 m; tinggi tetap 0,5 m
+        agar pinggul Magee duduk (hip 0,5 m di stage.ts end) tetap pas. */}
+    <mesh position={[0, 0.25, 0]} castShadow receiveShadow>
+      <boxGeometry args={[0.55, 0.5, 0.45]} />
+      <meshStandardMaterial color="#7a6a4a" roughness={0.8} />
+    </mesh>
+  </group>
+);
+
+// ---- karpet merah di depan meja sulap (mengisi lantai bawah di WS) ----
+const RugProp: React.FC = () => (
+  <mesh position={[-24, 0.02, 5.2]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+    <planeGeometry args={[3.2, 2.2]} />
+    <meshStandardMaterial color="#7a2a2a" roughness={0.9} />
+  </mesh>
+);
+
+// ---- REV v6 (koreksi ref05/06, 9 Des 2026): kepadatan + teks besar +
+// ---- cahaya kontras. Pola referensi: tiap frame PENUH (depan-tengah-
+// ---- belakang ada isi), papan sebesar "BENGKEL MOTOR", bayangan +
+// ---- area gelap di zona belakang. Prop-prop di bawah story-local.
+
+// Gapura "PASAR MALAM" (papan BESAR, pola ref05 "BENGKEL MOTOR" merah
+// selebar frame): 2 tiang kayu + spanduk 5 x 1,1 m di y 3,6..4,7
+// menghadap selatan (+z, ke arah kamera WS/FS). Spanduk di atas garis
+// pandang ke orang (y <= 1,7) sehingga tidak menutupi subjek.
+// REV v7 (still v6 f0025/f1530): v6 meletakkan gapura di z 8 (pintu
+// masuk pasar) dengan spanduk 8 m — TAPI kamera WS/FS berada di
+// z ~10-11, jadi gapura hanya 3 m dari kamera dan spanduk 8 m terpotong
+// ("ASAR MALAM" / "SAR MALAM"). Aturan: spanduk lebar butuh kamera
+// jauh — fov horizontal 9:16 ~32°, jadi spanduk 8 m butuh jarak ~14 m,
+// sedangkan kamera WS hanya ~6,5 m dari subjek. Gapura dipindah ke
+// z 2,0 (tepat di depan fasad, di belakang meja sulap, membingkai
+// Magee + meja dari belakang) dengan spanduk 5 m (x -26,5..-21,5):
+// jarak ke kamera WS/FS ~8,5-9,5 m, frame selebar ~5-5,5 m di sana,
+// sehingga "PASAR MALAM" muat utuh. Tiang di x -26,5/-21,5 (2,5 m
+// off-axis dari Magee) — di luar fov sempit MCU/CU. Verifikasi gates
+// (solids: 'arch pole').
+const MarketArch: React.FC = () => (
+  <group name="gapura_pasar_malam_0800">
+    {[[-26.5, 2.0], [-21.5, 2.0]].map(([x, z], i) => (
+      <mesh key={i} position={[x, 2.25, z]} castShadow>
+        <cylinderGeometry args={[0.09, 0.11, 4.5, 8]} />
+        <meshStandardMaterial color="#5f3f24" roughness={0.7} />
+      </mesh>
+    ))}
+    {/* spanduk merah, teks kuning besar */}
+    <mesh position={[-24, 4.15, 2.0]}>
+      <planeGeometry args={[5, 1.1]} />
+      <meshBasicMaterial map={signTex('PASAR MALAM', '#a01818', '#ffe24a', 1024, 160)} />
+    </mesh>
+    {/* lampu kecil di bawah spanduk (2 titik hangat) */}
+    <pointLight position={[-26, 3.4, 1.6]} intensity={3} distance={6} decay={1.6} color="#ffb36a" />
+    <pointLight position={[-22, 3.4, 1.6]} intensity={3} distance={6} decay={1.6} color="#ffb36a" />
+  </group>
+);
+
+// ---- lapak minuman (Z2/Z3, mengisi celah antara gerobak sate x -8 dan
+// ---- tiang string light x -14): meja + 3 botol warna + 2 gelas + papan
+// ---- "ES TEH 5K". Footprint x -12,6..-11,4, z 4,1..4,9, tinggi 1,0
+// ---- (lihat solids.ts: 'drink stall').
+const DrinkStallProp: React.FC = () => (
+  <group position={[-12, 0, 4.5]} name="lapak_minuman_0800">
+    <mesh position={[0, 0.45, 0]} castShadow receiveShadow>
+      <boxGeometry args={[1.2, 0.9, 0.8]} />
+      <meshStandardMaterial color="#2f6f73" roughness={0.7} />
+    </mesh>
+    <mesh position={[0, 0.92, 0]} castShadow>
+      <boxGeometry args={[1.3, 0.05, 0.9]} />
+      <meshStandardMaterial color="#a9713f" roughness={0.6} />
+    </mesh>
+    {/* botol warna */}
+    {[[-0.35, '#c8372a'], [0, '#e8662a'], [0.35, '#4ade80']].map(([x, c], i) => (
+      <mesh key={i} position={[x as number, 1.1, -0.1]} castShadow>
+        <cylinderGeometry args={[0.07, 0.07, 0.3, 10]} />
+        <meshStandardMaterial color={c as string} roughness={0.4} />
+      </mesh>
+    ))}
+    {/* gelas */}
+    {[[-0.15, 0.2], [0.2, 0.25]].map(([x, z], i) => (
+      <mesh key={i} position={[x, 1.0, z]}>
+        <cylinderGeometry args={[0.05, 0.04, 0.12, 10]} />
+        <meshStandardMaterial color="#f4f1e2" roughness={0.3} transparent opacity={0.85} />
+      </mesh>
+    ))}
+    {/* papan di muka lapak */}
+    <mesh position={[0, 0.45, 0.42]}>
+      <planeGeometry args={[0.9, 0.4]} />
+      <meshBasicMaterial map={signTex('ES TEH\n5K', '#1a5f3a', '#ffe9b0', 512, 256)} />
+    </mesh>
+    <pointLight position={[-12, 1.6, 4.5]} intensity={4} distance={6} decay={1.6} color="#ffb36a" />
+  </group>
+);
+
+// ---- deret barang di depan lapak (mengisi trotoar kosong di WS/FS):
+// ---- keranjang buah + karung. Rendah (0,35 m), dekoratif, tidak
+// ---- didaftarkan di solids (bukan penghalang garis pandang).
+// ---- REV v7 (still v6 f0025/f1530): deret v6 (x -18..-4, z 6,5) berada
+// ---- di TIMUR sumbu pandang kamera WS (az 20) / FS (az -15) sehingga
+// ---- TIDAK MASUK frame — foreground WS/FS (z 7-10, x -26..-22) tetap
+// ---- trotoar kosong ~40%. Deret Z1 ditambah: 3 keranjang + karung di
+// ---- x -27..-21, z 7,5 — tepat di depan kamera WS/FS (2,6-3,5 m),
+// ---- di tengah-bawah frame, mengisi lantai kosong. Deret Z3 (x -18..-4,
+// ---- z 6,5) dipertahankan sebagai latar WS kerumunan F10.
+const GoodsRow: React.FC = () => (
+  <group name="deret_barang_0800">
+    {[[-18, 6.5, '#c8372a'], [-14.5, 6.5, '#e8662a'], [-11, 6.5, '#c8372a'], [-7.5, 6.5, '#e8662a']].map(([x, z, c], i) => (
+      <group key={i} position={[x as number, 0, z as number]}>
+        <mesh position={[0, 0.14, 0]} castShadow receiveShadow>
+          <cylinderGeometry args={[0.28, 0.22, 0.28, 12]} />
+          <meshStandardMaterial color="#8a5a32" roughness={0.8} />
+        </mesh>
+        {[[0, 0.32, 0], [0.12, 0.3, 0.08], [-0.1, 0.31, -0.06]].map(([dx, y, dz], j) => (
+          <mesh key={j} position={[dx, y, dz]} castShadow>
+            <sphereGeometry args={[0.08, 10, 8]} />
+            <meshStandardMaterial color={c as string} roughness={0.5} />
+          </mesh>
+        ))}
+      </group>
+    ))}
+    <GiftSack p={[-4, 0, 6.5]} s={0.9} />
+    {/* deret Z1 (foreground WS/FS): 3 keranjang + karung */}
+    {[[-27, '#e8662a'], [-25, '#c8372a'], [-23, '#e8662a']].map(([x, c], i) => (
+      <group key={'z1-' + i} position={[x as number, 0, 7.5]}>
+        <mesh position={[0, 0.14, 0]} castShadow receiveShadow>
+          <cylinderGeometry args={[0.28, 0.22, 0.28, 12]} />
+          <meshStandardMaterial color="#8a5a32" roughness={0.8} />
+        </mesh>
+        {[[0, 0.32, 0], [0.12, 0.3, 0.08], [-0.1, 0.31, -0.06]].map(([dx, y, dz], j) => (
+          <mesh key={j} position={[dx, y, dz]} castShadow>
+            <sphereGeometry args={[0.08, 10, 8]} />
+            <meshStandardMaterial color={c as string} roughness={0.5} />
+          </mesh>
+        ))}
+      </group>
+    ))}
+    <GiftSack p={[-21, 0, 7.5]} s={0.9} />
+  </group>
+);
+
+// ---- tiang bendera (memecah langit kosong di WS): 3 tiang tinggi 3,2 m
+// ---- di z 7,5 (x -26, -18, -10) + bendera segitiga warna di puncaknya.
+// ---- Melengkapi 2 tiang string light (x -14, -2) menjadi deret 5 tiang
+// ---- di depan pasar. Tiang tipis (0,05 m), tidak didaftarkan di solids.
+const FlagPoles: React.FC = () => (
+  <group name="tiang_bendera_0800">
+    {[[-26, '#ff5a3c'], [-18, '#ffd23c'], [-10, '#4ade80']].map(([x, c], i) => (
+      <group key={i} position={[x as number, 0, 7.5]}>
+        <mesh position={[0, 1.6, 0]} castShadow>
+          <cylinderGeometry args={[0.04, 0.05, 3.2, 8]} />
+          <meshStandardMaterial color="#5f3f24" roughness={0.7} />
+        </mesh>
+        {/* bendera segitiga: cone 3 sisi, diputar mendatar */}
+        <mesh position={[0.18, 3.0, 0]} rotation={[0, 0, -Math.PI / 2]}>
+          <coneGeometry args={[0.16, 0.4, 3]} />
+          <meshBasicMaterial color={c as string} />
+        </mesh>
+      </group>
+    ))}
+  </group>
+);
+
+// ---- kanopi gelap di atas Z4 (cahaya kontras, pola ref05/06: zona
+// ---- belakang GELAP + 1 lampu hangat, bukan semua zona terang sama).
+// ---- Bidang gelap 5 x 6 m di y 3,2 (x -33..-28, z 1..7), castShadow —
+// ---- menghalangi matahari di atas Z4 sehingga area belakang lapak
+// ---- teduh; lampu tunggal di bawahnya (BackCratesProp, intensitas
+// ---- dinaikkan 5 -> 8) jadi satu-satunya sumber hangat di sana.
+// ---- Kanopi di atas garis pandang (kamera y <= 2,5, subjek y <= 1,7)
+// ---- sehingga tidak menutupi subjek; tidak didaftarkan di solids.
+const DarkCanopy: React.FC = () => (
+  <mesh position={[-30.5, 3.2, 4]} rotation={[-Math.PI / 2, 0, 0]} castShadow receiveShadow>
+    <planeGeometry args={[5, 6]} />
+    <meshStandardMaterial color="#1a2233" roughness={0.95} side={THREE.DoubleSide} />
+  </mesh>
+);
+
+// ---- pagar kayu gelap di barat (latar Z4/EWS): 0,15 x 2,5 x 10 m di
+// ---- x -32, z 0..10 — mengganti lapangan hijau terang di latar barat
+// ---- dengan dinding kayu gelap (kontras + kepadatan latar). Lihat
+// ---- solids.ts: 'fence'. Peti Z4 (x -31,5) berada DI DEPAN pagar.
+const BackdropFence: React.FC = () => (
+  <group name="pagar_barat_0800">
+    <mesh position={[-32, 1.25, 5]} castShadow receiveShadow>
+      <boxGeometry args={[0.15, 2.5, 10]} />
+      <meshStandardMaterial color="#3a2a1a" roughness={0.9} />
+    </mesh>
+    {/* tiang pagar tiap 2,5 m */}
+    {([0, 2.5, 5, 7.5, 10] as number[]).map((z, i) => (
+      <mesh key={i} position={[-31.9, 1.4, z]} castShadow>
+        <boxGeometry args={[0.12, 2.8, 0.12]} />
+        <meshStandardMaterial color="#2a1e12" roughness={0.9} />
+      </mesh>
+    ))}
+  </group>
+);
+
+export const SetBefore: React.FC<P> = ({f, st, cam}) => (
+  <>
+    <KampungWorld warung="PASAR MALAM" bengkel="LAPAK BUAH" bengkelBg="#2f6f73" />
+    <MagicTableProp />
+    <MagicHatProp glow={st.hatGlow} closed={st.hatClosed} cam={cam} />
+    <CoinProp k={st.coinOut} />
+    <EarringProp k={st.earringOut} />
+    <WandProp />
+    <GiftSack p={[-25.9, 0, 2.4]} />
+    {/* REV v3: peti duduk HANYA muncul di beat end (f >= SHOT_START.end,
+        saat Magee duduk di atasnya). Di v1 peti selalu dirender dan
+        menjadi kotak cokelat besar di foreground F4/F5 (MS/CU Magee
+        dari timur — kamera 2,1 m dari peti, peti memenuhi ~58% lebar
+        frame). Peti kosong di tengah lapak tidak punya fungsi di
+        beat lain; menyembunyikannya membersihkan foreground.
+        PERHATIAN: pakai SHOT_START (frame, end=1475), BUKAN SHOT_REAL
+        (detik, end=49.17) — v3 awal salah pakai SHOT_REAL sehingga
+        `f >= 49.17` selalu benar dan peti tetap muncul di f0200. */}
+    {f >= SHOT_START.end && <SeatCrateProp />}
+    <RugProp />
+    <FoodCartProp />
+    <FruitCrateProp />
+    <JarStallProp />
+    <StringLights />
+    <BackCratesProp />
+    {/* REV v6 (koreksi ref05/06): kepadatan + teks besar + kontras */}
+    <MarketArch />
+    <DrinkStallProp />
+    <GoodsRow />
+    <FlagPoles />
+    <DarkCanopy />
+    <BackdropFence />
+  </>
+);
+
+export const SetAfter: React.FC<P> = () => null;

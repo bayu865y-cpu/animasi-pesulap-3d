@@ -1,0 +1,15 @@
+TOPI PESULAP PASAR MALAM — naskah final (video stok #4, dibuat Al sendiri atas instruksi L)
+127 kata, 9 shot, 55,29 detik @2,30 kata/detik, 1658 frame @30fps
+Pemeran: magee (pesulap), shopper (pembeli), youngwoman (gadis), oldman (kakek), youngman (pemuda). Set: pasar malam (KampungWorld, papan "PASAR MALAM").
+Prop hero: topi sulap + koin cokelat + anting. Suara DITUNDA (perintah L) — video bisu dulu.
+Ritme: gaya B hard-cut; whip saat benda keluar dari topi.
+
+[hook] Setiap malam, topi pesulap ini mengeluarkan apa yang orang diam-diam inginkan.
+[tokoh] Magee mengangkat topinya tinggi-tinggi. Untuk pembeli yang pertama, keluar koin emas.
+[korban1] Pembeli itu menggigit koinnya. Cokelat. Emas kok manis?
+[korban2] Seorang gadis berharap antingnya yang hilang kembali. Keluar anting kiri, padahal yang hilang anting kanan.
+[bukti] Seorang kakek memeriksa semua benda itu. Selalu hampir benar. Tidak pernah tepat.
+[selidik] Seorang pemuda mengintai dari balik lapak sampai malam. Magee tidak pernah menyentuh topi itu sekalipun.
+[temu] Ternyata seharian Magee mendengarkan orang bergumam di lapak-lapak. Lalu ia menyiapkan benda itu di dalam topi.
+[penjelasan] Topi itu bukan sihir. Isinya barang yang sudah disiapkan dari apa yang didengar seharian. Yang sedikit salah karena ia menyiapkan dari ingatan, bukan dari sihir.
+[end] Besok malam, seseorang berharap ada yang mau mendengarkan. Magee menutup topinya, duduk, dan mendengarkan.
