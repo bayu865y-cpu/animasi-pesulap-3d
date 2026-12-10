@@ -33,7 +33,8 @@ jobs:
         with:
           node-version: 20
       - run: npm ci
-      - run: npx remotion render Video out/chunk-${{ matrix.chunk }}.mp4 --frames=${{ matrix.start }}-${{ matrix.end }}
+      # Mode tajam (perintah L 10 Des 2026 "jangan ada blur, pertajam" — §6.2; props exp nolens+nonoise, crf 16, png).
+      - run: npx remotion render Video out/chunk-${{ matrix.chunk }}.mp4 --frames=${{ matrix.start }}-${{ matrix.end }} --props '{"exp":"nolens+nonoise"}' --crf 16 --image-format=png
         env:
           VIDEO: 08_pesulap_pasar_malam
       - uses: actions/upload-artifact@v4
