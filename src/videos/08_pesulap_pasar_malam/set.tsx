@@ -144,6 +144,280 @@ const darkGroundTex = () => patternTex('z4ground-v8', 512, 424, (g) => {
   }
 });
 
+// ---- REV v9 (10 Des 2026, Poin 6/10/25 — malam yang benar-benar malam):
+// ---- Backdrop malam: 4 bidang besar biru gelap (navy) + titik lampu
+// ---- hangat, mengelilingi pasar (utara/timur/barat/selatan) supaya
+// ---- langit biru siang kit (KampungWorld mengecat langitnya sendiri)
+// ---- tidak terlihat di shot lebar. Bidang TIDAK didaftarkan di solids
+// ---- (seperti DarkCanopy) — jauh di belakang subjek. Tekstur kanvas:
+// ---- gradien navy + titik lampu hangat + bintang (deterministik).
+// ---- Backdrop DISEMBUNYIKAN selama beat temu (kilas balik SIANG,
+// ---- f 955..1161): langit siang flashback harus tetap siang.
+const nightSkyTex = () => patternTex('night-sky-v9', 1024, 512, (g) => {
+  const grad = g.createLinearGradient(0, 0, 0, 512);
+  grad.addColorStop(0, '#060a1e');
+  grad.addColorStop(0.55, '#0d1533');
+  grad.addColorStop(1, '#141d42');
+  g.fillStyle = grad; g.fillRect(0, 0, 1024, 512);
+  // bintang kecil di separuh atas
+  for (let i = 0; i < 60; i++) {
+    g.fillStyle = rnd01(i + 5000) > 0.5 ? '#e8ecff' : '#c8d2ff';
+    const s = 1 + rnd01(i + 6000) * 1.6;
+    g.fillRect(rnd01(i) * 1024, rnd01(i + 100) * 240, s, s);
+  }
+  // titik lampu hangat (jendela jauh) di separuh bawah
+  const warm = ['#ffb36a', '#ffd97a', '#ff9a5a', '#ffe9b0'];
+  for (let i = 0; i < 90; i++) {
+    g.fillStyle = warm[i % 4];
+    g.globalAlpha = 0.55 + rnd01(i + 200) * 0.45;
+    const s = 2 + rnd01(i + 300) * 3.5;
+    g.fillRect(rnd01(i + 400) * 1024, 240 + rnd01(i + 500) * 260, s, s);
+  }
+  g.globalAlpha = 1;
+});
+const NightBackdrop: React.FC = () => {
+  const tex = nightSkyTex();
+  const mat = <meshBasicMaterial map={tex} />;
+  return (
+    <group name="backdrop_malam_0800">
+      {/* utara (belakang fasad) */}
+      <mesh position={[-7.5, 7, -8]}>{<planeGeometry args={[75, 14]} />}{mat}</mesh>
+      {/* timur */}
+      <mesh position={[35, 7, 10]} rotation={[0, -Math.PI / 2, 0]}>{<planeGeometry args={[40, 14]} />}{mat}</mesh>
+      {/* barat */}
+      <mesh position={[-40, 7, 10]} rotation={[0, Math.PI / 2, 0]}>{<planeGeometry args={[40, 14]} />}{mat}</mesh>
+      {/* selatan (untuk shot yang menghadap selatan, mis. ECU anting az 135) */}
+      <mesh position={[-5, 7, 30]} rotation={[0, Math.PI, 0]}>{<planeGeometry args={[80, 14]} />}{mat}</mesh>
+    </group>
+  );
+};
+
+// ---- REV v9.1 (10 Des 2026, cacat 1 — VEGETASI HIJAU SIANG DI MALAM
+// ---- HARI, cacat terbesar): kit KampungWorld mengecat rumput hijau
+// ---- terang (#6fae4a, 400x400 m) + 6 pohon berdaun hijau terang di
+// ---- BAWAH pasar, padahal backdrop malam navy + bintang. Di F17 EWS
+// ---- lapangan hijau terang memenuhi sepertiga tengah frame; di F1/F26
+// ---- pohon hijau bulat menonjol di atas gapura. Perbaikan DI LEVEL
+// ---- STORY (kit bersama TIDAK disentuh — video lain tidak kena):
+// ---- (a) NightGround: bidang aspal gelap (tekstur alas Z4 yang sama,
+// ---- di-tile) di y 0,012 — di ATAS rumput kit (y -0,03), trotoar
+// ---- (0,005) dan jalan (0,006), di BAWAH alas Z4 (0,015) dan karpet
+// ---- (0,02). Mencakup x -60..35, z -20..30 (seluruh area pasar +
+// ---- lapangan depan EWS + jalan selatan + rumput selatan jalan).
+// ---- Tambalan selatan di y 0,008 supaya marka jalan putih (y 0,012,
+// ---- z 16,6) tetap terlihat di F1/F26. TIDAK didaftarkan di solids
+// ---- (permukaan tanah, bukan objek). (b) NightTrees: penutup kanopi gelap (#0d1533 = navy
+// ---- backdrop) meniru 3 bola kanopi tiap pohon kit (skala 1,1x) di 6
+// ---- posisi pohon kit — dari jauh pohon terbaca gelap, bukan hijau
+// ---- siang; batang cokelat dibiarkan. Keduanya DISEMBUNYIKAN selama
+// ---- kilas balik SIANG (f 955..1161, kondisi sama seperti
+// ---- NightBackdrop) supaya lapangan siang flashback tetap siang.
+// ---- MOOD tidak diubah: menaikkan MOOD menggelapkan seluruh scene
+// ---- termasuk subjek.
+const nightGroundTex = (() => {
+  let t: THREE.Texture | null = null;
+  return () => {
+    if (!t) {
+      t = darkGroundTex().clone();
+      t.wrapS = THREE.RepeatWrapping;
+      t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(12, 4);
+      t.needsUpdate = true;
+    }
+    return t;
+  };
+})();
+const nightGroundSouthTex = (() => {
+  let t: THREE.Texture | null = null;
+  return () => {
+    if (!t) {
+      t = darkGroundTex().clone();
+      t.wrapS = THREE.RepeatWrapping;
+      t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(12, 2);
+      t.needsUpdate = true;
+    }
+    return t;
+  };
+})();
+const NightGround: React.FC = () => (
+  <group name="tanah_malam_0800">
+    {/* bidang utama: x -60..35, z -20..12 (pasar + lapangan depan).
+        REV v9.1b: diperluas dari 65x24 (x -45..20, z -12..12) — di
+        still v9.1 strip hijau masih mengintip di horizon F12 (rumput
+        barat-daya, melewati tepi barat x -45) dan F18 (rumput timur,
+        melewati tepi timur x 20). */}
+    <mesh position={[-12.5, 0.012, -4]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+      <planeGeometry args={[95, 32]} />
+      <meshStandardMaterial map={nightGroundTex()} roughness={0.95} />
+    </mesh>
+    {/* tambalan selatan: x -60..35, z 12..30 — menutupi jalan kit
+        (abu-abu ungu terang, ~40% frame bawah di F26) + rumput di
+        selatan jalan dengan aspal gelap bergrid. y 0,008: DI BAWAH
+        marka jalan putih (y 0,012, z 16,6) supaya marka tetap
+        terlihat, DI ATAS jalan kit (y 0,006). Curb (z 11,9..12,2,
+        y 0..0,12) menembus sambungan z 12 sehingga step 4 mm di
+        sambungan tidak terlihat. */}
+    <mesh position={[-12.5, 0.008, 21]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+      <planeGeometry args={[95, 18]} />
+      <meshStandardMaterial map={nightGroundSouthTex()} roughness={0.95} />
+    </mesh>
+  </group>
+);
+const NIGHT_TREES: [number, number, number][] = [
+  [-9, -1.5, 1.1], [11, -2, 1.3], [-16, -2.5, 1.2],
+  [31, -1.5, 1.2], [-31, -2, 1.1], [14, -1, 1.0],
+];
+const NightTrees: React.FC = () => (
+  <group name="pohon_malam_0800">
+    {NIGHT_TREES.map(([x, z, s], i) => (
+      <group key={i} position={[x, 0, z]} scale={[s, s, s]}>
+        <mesh position={[0, 2.5, 0]} scale={[1.1, 0.99, 1.1]}>
+          <sphereGeometry args={[1, 10, 8]} />
+          <meshStandardMaterial color="#0d1533" roughness={1} />
+        </mesh>
+        <mesh position={[0.45, 2.1, 0.2]} scale={[0.77, 0.66, 0.77]}>
+          <sphereGeometry args={[1, 10, 8]} />
+          <meshStandardMaterial color="#0d1533" roughness={1} />
+        </mesh>
+        <mesh position={[-0.4, 2.2, -0.1]} scale={[0.77, 0.72, 0.77]}>
+          <sphereGeometry args={[1, 10, 8]} />
+          <meshStandardMaterial color="#0d1533" roughness={1} />
+        </mesh>
+      </group>
+    ))}
+  </group>
+);
+
+// ---- REV v9: lampu gantung di atas lapak + gerbang (motif malam, kembali
+// ---- di >=5 shot — Poin 20). Dua untai bohlam hangat: satu melintasi
+// ---- gapura (z 2,15, di depan spanduk), satu di atas meja sulap.
+// ---- Bohlam meshBasicMaterial (menyala sendiri, tidak kena MOOD).
+const StallLights: React.FC = () => {
+  const archPts: [number, number, number][] = [[-26.5, 4.25, 2.15], [-24, 3.95, 2.15], [-21.5, 4.25, 2.15]];
+  const archCurve = new THREE.CatmullRomCurve3(archPts.map((p) => new THREE.Vector3(...p)));
+  const archWire = new THREE.TubeGeometry(archCurve, 12, 0.012, 6, false);
+  const tablePts: [number, number, number][] = [[-27.5, 3.1, 4.4], [-24, 2.8, 4.4], [-20.5, 3.1, 4.4]];
+  const tableCurve = new THREE.CatmullRomCurve3(tablePts.map((p) => new THREE.Vector3(...p)));
+  const tableWire = new THREE.TubeGeometry(tableCurve, 12, 0.012, 6, false);
+  const cols = ['#ffd97a', '#ffb36a', '#ffe9b0'];
+  return (
+    <group name="lampu_lapak_0800">
+      <mesh geometry={archWire} material={new THREE.MeshStandardMaterial({color: '#1b1c24', roughness: 0.7})} />
+      <mesh geometry={tableWire} material={new THREE.MeshStandardMaterial({color: '#1b1c24', roughness: 0.7})} />
+      {Array.from({length: 6}, (_, i) => {
+        const q = archCurve.getPoint(0.08 + (i / 5) * 0.84);
+        return (
+          <mesh key={'a' + i} position={[q.x, q.y - 0.09, q.z]}>
+            <sphereGeometry args={[0.055, 10, 8]} />
+            <meshBasicMaterial color={cols[i % 3]} />
+          </mesh>
+        );
+      })}
+      {Array.from({length: 6}, (_, i) => {
+        const q = tableCurve.getPoint(0.08 + (i / 5) * 0.84);
+        return (
+          <mesh key={'t' + i} position={[q.x, q.y - 0.09, q.z]}>
+            <sphereGeometry args={[0.05, 10, 8]} />
+            <meshBasicMaterial color={cols[(i + 1) % 3]} />
+          </mesh>
+        );
+      })}
+    </group>
+  );
+};
+
+// ---- REV v9 (Poin 28): papan bukti "BARANG DARI TOPI" — papan besar di
+// ---- samping lapak (timur gapura, menempel fasad), terisi bertahap:
+// ---- judul selalu ada; baris 1 muncul beat korban1, baris 2 beat
+// ---- korban2, stempel "HAMPIR BENAR" beat bukti. Tiap baris bidangnya
+// ---- sendiri (signTex per baris) supaya munculnya independen.
+// ---- Posisi (-20.6, z 1,82), lebar 1,3 m: dihitung dari proyeksi kamera
+// ---- (dbg-cam.ts) — di F14 MCU bukti papan masuk frame ~penuh dan
+// ---- terbaca (~560 px); di F26 FS end tampil utuh di tepi kanan.
+// ---- Papan lama (1,9 m di -20,2) hanya terlihat ~40% di F14.
+// ---- Tidak menutupi papan warung "PASAR MALAM" (x -25,6..-22,4).
+// ---- Didaftarkan di solids.ts ('evidence board').
+const EvidenceBoard: React.FC<{f: number}> = ({f}) => {
+  const row1 = f >= SHOT_START.korban1;
+  const row2 = f >= SHOT_START.korban2;
+  const stamp = f >= SHOT_START.bukti;
+  return (
+    <group name="papan_bukti_0800">
+      {/* papan kayu belakang */}
+      <mesh position={[-20.6, 1.35, 1.78]} castShadow receiveShadow>
+        <boxGeometry args={[1.3, 1.6, 0.06]} />
+        <meshStandardMaterial color="#3a2a1a" roughness={0.9} />
+      </mesh>
+      {/* judul */}
+      <mesh position={[-20.6, 1.85, 1.83]}>
+        <planeGeometry args={[1.15, 0.34]} />
+        <meshBasicMaterial map={signTex('BARANG DARI TOPI', '#241726', '#ffe24a', 1024, 256)} />
+      </mesh>
+      {/* baris 1: koin */}
+      {row1 && (
+        <mesh position={[-20.6, 1.5, 1.83]}>
+          <planeGeometry args={[1.15, 0.22]} />
+          <meshBasicMaterial map={signTex('koin emas → cokelat', '#2a1a2e', '#ffd97a', 1024, 192)} />
+        </mesh>
+      )}
+      {/* baris 2: anting */}
+      {row2 && (
+        <mesh position={[-20.6, 1.22, 1.83]}>
+          <planeGeometry args={[1.15, 0.22]} />
+          <meshBasicMaterial map={signTex('anting kanan → kiri', '#2a1a2e', '#ffd97a', 1024, 192)} />
+        </mesh>
+      )}
+      {/* stempel */}
+      {stamp && (
+        <mesh position={[-20.6, 0.88, 1.84]} rotation={[0, 0, -0.05]}>
+          <planeGeometry args={[0.9, 0.22]} />
+          <meshBasicMaterial map={signTex('HAMPIR BENAR', '#f4ead6', '#c8372a', 1024, 256)} />
+        </mesh>
+      )}
+    </group>
+  );
+};
+
+// ---- REV v9 (Poin 22): gerbang depan "PASAR MALAM" — framing berlapis
+// ---- untuk F1 WS (dan F26 FS end). Posisi DIHITUNG dari kamera F1
+// ---- sebenarnya (dbg-cam.ts): kamera F1 di (-20.7, 4.0, 15.2), sumbu
+// ---- memotong z 7 di x -23,64, setengah-lebar frame di sana 2,6 m
+// ---- (menyempit ke 2,36 m selama push). Tiang di x -25,94/-21,34
+// ---- (±2,3 m dari sumbu) tetap terlihat sepanjang hold, bergeser ke
+// ---- tepi frame; garis pandang ke kepala mageeNight/goldman/nurse
+// ---- bersih 1,0-1,5 m dari tiang. Gerbang selalu dirender (bukan
+// ---- cuma hook) supaya konsisten dengan solids + membingkai FS end juga.
+// ----
+// ---- TINGGI GERBANG 2,75 m (BUKAN 5,3 m) — keputusan dari hitung
+// ---- garis pandang (dbg-gate.ts): garis wajah F1 memotong z 7 di
+// ---- y 1,59-2,19, sedangkan garis wajah EWS F17 memotong z 7 di
+// ---- y 2,38-4,77. Tiang 5,3 m menabrak garis EWS ke mageeNight
+// ---- (OCCL selidik0 102f di az 35) dan sapuan paperboy (8f di az 20);
+// ---- spanduk harus di ATAS garis F1 (y > 2,19) dan tiang di BAWAH
+// ---- garis EWS paperboy saat menyapu tiang barat (y ~3,08) —
+// ---- tiang 2,75 m memenuhi keduanya (F1 lolos 0,16 m, EWS lolos
+// ---- 0,33 m). REV v9.1: spanduk gerbang DIHAPUS (cacat 2 —
+// ---- menumpuk dengan papan warung di F26); tiang tetap 2,75 m.
+// ---- Didaftarkan di solids.ts ('gate post' saja).
+const FrontGate: React.FC = () => (
+  <group name="gerbang_depan_0800">
+    {[[-25.94], [-21.34]].map(([x], i) => (
+      <mesh key={i} position={[x, 1.375, 7.0]} castShadow>
+        <cylinderGeometry args={[0.05, 0.06, 2.75, 8]} />
+        <meshStandardMaterial color="#5f3f24" roughness={0.7} />
+      </mesh>
+    ))}
+    {/* REV v9.1 (cacat 2): spanduk gerbang DIHAPUS — menumpuk dengan
+        papan warung di F26 (yang tengah setengah tertutup). Tersisa 2
+        spanduk "PASAR MALAM" (gapura + warung), keduanya utuh.
+        Solid 'gate beam' ikut dihapus dari solids.ts. */}
+    {/* lampu kecil di gerbang — tetap, menerangi tiang */}
+    <pointLight position={[-25.2, 2.3, 7.0]} intensity={3} distance={6} decay={1.6} color="#ffb36a" />
+    <pointLight position={[-22.1, 2.3, 7.0]} intensity={3} distance={6} decay={1.6} color="#ffb36a" />
+  </group>
+);
+
 // ---- meja sulap ungu + papan "SULAP MAGEE" ----
 // Footprint x -24.8..-23.2, z 3.2..4.0, tinggi 0.95 (lihat solids.ts).
 const MagicTableProp: React.FC = () => (
@@ -163,10 +437,12 @@ const MagicTableProp: React.FC = () => (
       <boxGeometry args={[1.65, 0.55, 0.85]} />
       <meshStandardMaterial map={clothTex()} roughness={0.8} />
     </mesh>
-    {/* papan atas */}
+    {/* papan atas — REV v9 (Poin 24/35): permukaan atas meja kini
+        berpola (clothTex, kisi emas) bukan ungu datar — penting untuk
+        top-down ECU F24 yang memotret meja dari atas. */}
     <mesh position={[-24, 0.95, 3.6]} castShadow receiveShadow>
       <boxGeometry args={[1.6, 0.06, 0.8]} />
-      <meshStandardMaterial color="#3a2060" roughness={0.6} />
+      <meshStandardMaterial map={clothTex()} roughness={0.6} />
     </mesh>
     {/* papan nama di muka meja, menghadap penonton (+z).
         REV v6 (koreksi ref05/06 — teks dunia besar): 1,1 x 0,42 m →
@@ -215,6 +491,19 @@ const MagicHatProp: React.FC<{glow: number; closed: boolean; cam: THREE.Vector3}
         <octahedronGeometry args={[0.035, 0]} />
         <meshStandardMaterial color="#ffd23c" roughness={0.2} metalness={0.7} />
       </mesh>
+      {/* REV v9.1c (cacat F24 — interior topi masih cokelat terang):
+          penutup dalam gelap di atas mahkota. Puncak mahkota (tutup
+          silinder #1b1c24) dibakar lampu kilau jadi cakram cokelat di
+          top-down ECU; cakram #0a0a10 ini membuat interior topi gelap
+          seperti topi asli. r 0,16 (di dalam tepi mahkota 0,165),
+          y 0,37 — 5 mm di atas tutup mahkota, tanpa bidang koplanar
+          (tidak z-fight). Dari sudut rendah (F3, el 5) nyaris tidak
+          terlihat. Saat topi ditutup (end) tersembunyi di bawah
+          penutup ungu (r 0,17). */}
+      <mesh position={[0, 0.37, 0]}>
+        <cylinderGeometry args={[0.16, 0.16, 0.01, 24]} />
+        <meshStandardMaterial color="#0a0a10" roughness={1} />
+      </mesh>
       {/* penutup saat topi ditutup (end) */}
       {closed && (
         <mesh position={[0, 0.37, 0]} castShadow>
@@ -222,14 +511,26 @@ const MagicHatProp: React.FC<{glow: number; closed: boolean; cam: THREE.Vector3}
           <meshStandardMaterial color="#2a1040" roughness={0.6} />
         </mesh>
       )}
-      {/* kilau: lampu + sprite (hanya saat glow > 0) */}
+      {/* kilau: lampu + sprite (hanya saat glow > 0).
+          REV v9.1 (cacat F24): lampu lama di y 0,5 — hanya 0,14 m di
+          atas mahkota — membakar puncak mahkota jadi krem menyala di
+          top-down ECU. Lampu naik ke y 1,0 + intensitas 9 -> 4.
+          REV v9.1b: masih krem kecokelatan di still f1320 — lampu
+          naik lagi ke y 1,5 + intensitas 4 -> 2,5 (penerangan di
+          mahkota turun ~4x). Kilau di shot rendah tetap dari sprite
+          (tidak berubah).
+          Sprite disembunyikan bila kamera hampir tepat di atas topi
+          (elevasi > 60°): dari atas, bidang vertikal sprite hanya
+          terbaca sebagai garis terang melintasi topi. */}
       {glow > 0.01 && (
         <>
-          <pointLight position={[0, 0.5, 0]} intensity={glow * 9} distance={5} decay={1.6} color="#ffd97a" />
-          <mesh position={[0, 0.25, 0]} rotation={[0, ry, 0]}>
-            <planeGeometry args={[1.1, 1.1]} />
-            <meshBasicMaterial map={glowTex()} transparent opacity={glow * 0.75} depthWrite={false} blending={THREE.AdditiveBlending} />
-          </mesh>
+          <pointLight position={[0, 1.5, 0]} intensity={glow * 2.5} distance={5} decay={1.6} color="#ffd97a" />
+          {Math.atan2(cam.y - 1.16, Math.hypot(cam.x - -24, cam.z - 3.55)) < Math.PI / 3 && (
+            <mesh position={[0, 0.25, 0]} rotation={[0, ry, 0]}>
+              <planeGeometry args={[1.1, 1.1]} />
+              <meshBasicMaterial map={glowTex()} transparent opacity={glow * 0.75} depthWrite={false} blending={THREE.AdditiveBlending} />
+            </mesh>
+          )}
         </>
       )}
     </group>
@@ -240,7 +541,7 @@ const MagicHatProp: React.FC<{glow: number; closed: boolean; cam: THREE.Vector3}
 const CoinProp: React.FC<{k: number}> = ({k}) => {
   if (k < 0.01) return null;
   return (
-    <group position={[-23.55, 0.99, 3.45]} scale={k} name="koin_emas_0800">
+    <group position={[-23.64, 0.99, 3.45]} scale={k} name="koin_emas_0800">
       <mesh position={[0, 0.008, 0]} castShadow>
         <cylinderGeometry args={[0.055, 0.055, 0.016, 20]} />
         <meshStandardMaterial color="#f4bc2a" roughness={0.3} metalness={0.5} />
@@ -264,7 +565,7 @@ const CoinProp: React.FC<{k: number}> = ({k}) => {
 const EarringProp: React.FC<{k: number}> = ({k}) => {
   if (k < 0.01) return null;
   return (
-    <group position={[-24.45, 0.99, 3.45]} scale={k} rotation={[0, 0.5, 0]} name="anting_0800">
+    <group position={[-24.36, 0.99, 3.45]} scale={k} rotation={[0, 0.5, 0]} name="anting_0800">
       {/* lingkaran emas tergeletak miring */}
       <mesh position={[0, 0.012, 0]} rotation={[-Math.PI / 2 + 0.35, 0, 0]} castShadow>
         <torusGeometry args={[0.035, 0.008, 8, 20]} />
@@ -517,11 +818,21 @@ const SeatCrateProp: React.FC = () => (
 
 // ---- karpet merah di depan meja sulap (mengisi lantai bawah di WS) ----
 // REV v8 (Poin 35): tekstur kanvas (kisi + border emas), bukan merah datar.
+// REV v9.1 (cacat 6 — jalan bawah WS/FS ~35% kosong): karpet KEDUA di
+// selatan karpet pertama (z 7,4, pola sama — bukan satu bidang besar
+// supaya tekstur tidak meregang), menutupi trotoar pink di tengah-bawah
+// frame F1/F26 dengan pola, bukan bidang kosong.
 const RugProp: React.FC = () => (
-  <mesh position={[-24, 0.02, 5.2]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-    <planeGeometry args={[3.2, 2.2]} />
-    <meshStandardMaterial map={rugTex()} roughness={0.9} />
-  </mesh>
+  <group name="karpet_merah_0800">
+    <mesh position={[-24, 0.02, 5.2]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+      <planeGeometry args={[3.2, 2.2]} />
+      <meshStandardMaterial map={rugTex()} roughness={0.9} />
+    </mesh>
+    <mesh position={[-24, 0.02, 7.4]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+      <planeGeometry args={[3.2, 2.2]} />
+      <meshStandardMaterial map={rugTex()} roughness={0.9} />
+    </mesh>
+  </group>
 );
 
 // ---- REV v6 (koreksi ref05/06, 9 Des 2026): kepadatan + teks besar +
@@ -647,6 +958,25 @@ const GoodsRow: React.FC = () => (
       </group>
     ))}
     <GiftSack p={[-21, 0, 7.5]} s={0.9} />
+    {/* REV v9.1 (cacat 6 — jalan bawah WS/FS ~35% kosong): deret kedua
+        di tepi selatan trotoar (z 10,0, x -27..-21) — 5,2 m di depan
+        kamera F1, ~8 m di depan kamera F26; mengisi pita trotoar pink
+        di sepertiga bawah frame dengan keranjang, bukan bidang kosong.
+        Rendah (0,35 m), dekoratif, tidak didaftarkan di solids. */}
+    {[[-27, '#e8662a'], [-25, '#c8372a'], [-23, '#e8662a'], [-21, '#c8372a']].map(([x, c], i) => (
+      <group key={'z1b-' + i} position={[x as number, 0, 10.0]}>
+        <mesh position={[0, 0.14, 0]} castShadow receiveShadow>
+          <cylinderGeometry args={[0.28, 0.22, 0.28, 12]} />
+          <meshStandardMaterial color="#8a5a32" roughness={0.8} />
+        </mesh>
+        {[[0, 0.32, 0], [0.12, 0.3, 0.08], [-0.1, 0.31, -0.06]].map(([dx, y, dz], j) => (
+          <mesh key={j} position={[dx, y, dz]} castShadow>
+            <sphereGeometry args={[0.08, 10, 8]} />
+            <meshStandardMaterial color={c as string} roughness={0.5} />
+          </mesh>
+        ))}
+      </group>
+    ))}
   </group>
 );
 
@@ -724,6 +1054,16 @@ const DarkGroundZ4: React.FC = () => (
 export const SetBefore: React.FC<P> = ({f, st, cam}) => (
   <>
     <KampungWorld warung="PASAR MALAM" bengkel="LAPAK BUAH" bengkelBg="#2f6f73" />
+    {/* REV v9: backdrop malam — disembunyikan selama kilas balik siang
+        (temu, f 955..1161) supaya langit flashback tetap siang. */}
+    {!(f >= SHOT_START.temu && f < SHOT_START.penjelasan) && <NightBackdrop />}
+    {/* REV v9.1 (cacat 1): tanah + pohon malam — kondisi sembunyi sama
+        seperti NightBackdrop (kilas balik siang tetap siang). */}
+    {!(f >= SHOT_START.temu && f < SHOT_START.penjelasan) && <NightGround />}
+    {!(f >= SHOT_START.temu && f < SHOT_START.penjelasan) && <NightTrees />}
+    <StallLights />
+    <EvidenceBoard f={f} />
+    <FrontGate />
     <MagicTableProp />
     <MagicHatProp glow={st.hatGlow} closed={st.hatClosed} cam={cam} />
     <CoinProp k={st.coinOut} />
