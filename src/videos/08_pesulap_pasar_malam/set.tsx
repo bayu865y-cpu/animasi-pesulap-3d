@@ -25,6 +25,9 @@
 //   DrinkStallProp (lapak "ES TEH 5K"), GoodsRow (keranjang di trotoar),
 //   FlagPoles (3 tiang bendera, memecah langit), DarkCanopy (kanopi
 //   gelap Z4, kontras), BackdropFence (pagar kayu gelap barat).
+//   REV v8 (10 Des 2026, Poin 35/36): tekstur kanvas karpet + taplak,
+//   alas gelap Z4 (DarkGroundZ4), papan sate diperkecil + digeser,
+//   +2 keranjang GoodsRow.
 //   Detail prop: permata emas di topi + koin, kait anting, papan SULAP
 //   MAGEE diperbesar 1,1 -> 1,35 m.
 // Reused: <KampungWorld>, kit <Warung> pointLight hangat.
@@ -83,6 +86,64 @@ const glowTex = () => {
   return glowCache.get('g')!;
 };
 
+// ---- tekstur berpola (REV v8, Poin 35 — permukaan datar satu warna)
+// ---- Pola digambar di canvas -> CanvasTexture (pola kit: signTex).
+// ---- Ukuran canvas DISESUAIKAN dengan aspek permukaan supaya belah
+// ---- ketupat tetap persegi di dunia (karpet 3,2x2,2 m -> 512x352,
+// ---- taplak 1,65x0,55 m -> 512x171, alas Z4 8,5x7 m -> 512x424).
+const texCache = new Map<string, THREE.Texture>();
+const patternTex = (key: string, w: number, h: number, draw: (g: CanvasRenderingContext2D) => void) => {
+  if (!texCache.has(key)) {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    draw(c.getContext('2d')!);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    texCache.set(key, t);
+  }
+  return texCache.get(key)!;
+};
+// kisi belah ketupat dua nada (garis diagonal bersilangan)
+const diamondLattice = (g: CanvasRenderingContext2D, w: number, h: number, step: number, colA: string, colB: string) => {
+  g.lineWidth = 5; g.strokeStyle = colA;
+  for (let x = -h; x < w + h; x += step) {
+    g.beginPath(); g.moveTo(x, 0); g.lineTo(x + h, h); g.stroke();
+    g.beginPath(); g.moveTo(x + h, 0); g.lineTo(x, h); g.stroke();
+  }
+  g.lineWidth = 2; g.strokeStyle = colB;
+  for (let x = -h + step / 2; x < w + h; x += step) {
+    g.beginPath(); g.moveTo(x, 0); g.lineTo(x + h, h); g.stroke();
+    g.beginPath(); g.moveTo(x + h, 0); g.lineTo(x, h); g.stroke();
+  }
+};
+// karpet merah: dasar merah + kisi + border emas ganda (pola karpet Lilin)
+const rugTex = () => patternTex('rug-v8', 512, 352, (g) => {
+  g.fillStyle = '#7a2a2a'; g.fillRect(0, 0, 512, 352);
+  diamondLattice(g, 512, 352, 64, '#93403a', '#5f1f1f');
+  g.strokeStyle = '#d9a04a'; g.lineWidth = 10; g.strokeRect(14, 14, 484, 324);
+  g.lineWidth = 4; g.strokeRect(34, 34, 444, 284);
+});
+// taplak ungu: dasar ungu + kisi emas-ungu + band bawah gelap
+const clothTex = () => patternTex('cloth-v8', 512, 171, (g) => {
+  g.fillStyle = '#6b3fa0'; g.fillRect(0, 0, 512, 171);
+  diamondLattice(g, 512, 171, 48, '#7d4fb5', '#4a2a6a');
+  g.fillStyle = '#4a2a6a'; g.fillRect(0, 138, 512, 33);
+  g.strokeStyle = '#d9a04a'; g.lineWidth = 4;
+  g.beginPath(); g.moveTo(0, 138); g.lineTo(512, 138); g.stroke();
+});
+// alas gelap Z4: aspal gelap + grid lempeng + bintik (deterministik)
+const rnd01 = (i: number) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const darkGroundTex = () => patternTex('z4ground-v8', 512, 424, (g) => {
+  g.fillStyle = '#1e2433'; g.fillRect(0, 0, 512, 424);
+  g.strokeStyle = '#2e3a55'; g.lineWidth = 3;
+  for (let x = 0; x <= 512; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 424); g.stroke(); }
+  for (let y = 0; y <= 424; y += 64) { g.beginPath(); g.moveTo(0, y); g.lineTo(512, y); g.stroke(); }
+  for (let i = 0; i < 500; i++) {
+    g.fillStyle = i % 2 ? '#2a3247' : '#161c2b';
+    g.fillRect(rnd01(i) * 512, rnd01(i + 1000) * 424, 3, 3);
+  }
+});
+
 // ---- meja sulap ungu + papan "SULAP MAGEE" ----
 // Footprint x -24.8..-23.2, z 3.2..4.0, tinggi 0.95 (lihat solids.ts).
 const MagicTableProp: React.FC = () => (
@@ -94,10 +155,13 @@ const MagicTableProp: React.FC = () => (
         <meshStandardMaterial color="#4a2a6a" roughness={0.7} />
       </mesh>
     ))}
-    {/* taplak ungu menggantung */}
+    {/* taplak ungu menggantung — REV v8 (Poin 35): tekstur kanvas
+        (kisi emas + band bawah gelap), bukan ungu datar. Papan
+        "SULAP MAGEE" menutupi tengah muka meja; pola tampil di
+        sisi/tepi + muka samping (terlihat dari F4/F4b az 70). */}
     <mesh position={[-24, 0.68, 3.6]} castShadow receiveShadow>
       <boxGeometry args={[1.65, 0.55, 0.85]} />
-      <meshStandardMaterial color="#6b3fa0" roughness={0.8} />
+      <meshStandardMaterial map={clothTex()} roughness={0.8} />
     </mesh>
     {/* papan atas */}
     <mesh position={[-24, 0.95, 3.6]} castShadow receiveShadow>
@@ -309,9 +373,13 @@ const FoodCartProp: React.FC = () => (
         <meshStandardMaterial color={i % 2 === 0 ? '#c8372a' : '#f4f1e2'} roughness={0.7} />
       </mesh>
     ))}
-    {/* papan menu di muka gerobak */}
-    <mesh position={[-8, 0.72, 4.97]}>
-      <planeGeometry args={[1.2, 0.5]} />
+    {/* papan menu di muka gerobak — REV v8: 1,2x0,5 m di (-8, 0.72)
+        -> 0,8x0,35 m di (-7.5, 0.72). Papan lama masuk frame F20/F21
+        (x -9,37..-8,14 di bidang papan) tepat di belakang kepala Magee
+        sehingga terbaca "ATE... 1" (t_012 v7); papan baru (x -7,9..-7,1)
+        + Magee digeser ke (-8.8, 5.5) menaruh papan di luar frame. */}
+    <mesh position={[-7.5, 0.72, 4.97]}>
+      <planeGeometry args={[0.8, 0.35]} />
       <meshBasicMaterial map={signTex('SATE AYAM\n10K', '#3a2418', '#ffe9b0', 512, 256)} />
     </mesh>
     {/* lampu hangat gerobak */}
@@ -448,10 +516,11 @@ const SeatCrateProp: React.FC = () => (
 );
 
 // ---- karpet merah di depan meja sulap (mengisi lantai bawah di WS) ----
+// REV v8 (Poin 35): tekstur kanvas (kisi + border emas), bukan merah datar.
 const RugProp: React.FC = () => (
   <mesh position={[-24, 0.02, 5.2]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
     <planeGeometry args={[3.2, 2.2]} />
-    <meshStandardMaterial color="#7a2a2a" roughness={0.9} />
+    <meshStandardMaterial map={rugTex()} roughness={0.9} />
   </mesh>
 );
 
@@ -544,7 +613,10 @@ const DrinkStallProp: React.FC = () => (
 // ---- z 6,5) dipertahankan sebagai latar WS kerumunan F10.
 const GoodsRow: React.FC = () => (
   <group name="deret_barang_0800">
-    {[[-18, 6.5, '#c8372a'], [-14.5, 6.5, '#e8662a'], [-11, 6.5, '#c8372a'], [-7.5, 6.5, '#e8662a']].map(([x, z, c], i) => (
+    {/* REV v8: +2 keranjang di celah lantai kosong (-19.5, 7.2) antara
+        deret Z1 dan Z3, dan (-9.2, 6.8) antara keranjang Z3 — lantai
+        bawah WS/FS tidak lagi lapang di titik itu. */}
+    {[[-18, 6.5, '#c8372a'], [-14.5, 6.5, '#e8662a'], [-11, 6.5, '#c8372a'], [-7.5, 6.5, '#e8662a'], [-19.5, 7.2, '#e8662a'], [-9.2, 6.8, '#c8372a']].map(([x, z, c], i) => (
       <group key={i} position={[x as number, 0, z as number]}>
         <mesh position={[0, 0.14, 0]} castShadow receiveShadow>
           <cylinderGeometry args={[0.28, 0.22, 0.28, 12]} />
@@ -635,6 +707,20 @@ const BackdropFence: React.FC = () => (
   </group>
 );
 
+// ---- alas gelap Z4 (REV v8, cacat 6/8 — zona gelap tidak gelap +
+// ---- lantai ubin kosong): bidang aspal gelap 8,5x7 m di y 0,015
+// ---- (x -33,5..-25, z 1,5..8,5) menutupi ubin pink terang di framing
+// ---- F17/F18/F19. Karpet merah (y 0,02) tetap di atasnya; kaki meja
+// ---- dan peti Z4 berdiri di atasnya; tidak didaftarkan di solids
+// ---- (seperti DarkCanopy). Bersama DarkCanopy + MOOD 0,7 (look.ts),
+// ---- Z4 kini benar-benar zona gelap, bukan lantai terang + langit siang.
+const DarkGroundZ4: React.FC = () => (
+  <mesh position={[-29.25, 0.015, 5]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+    <planeGeometry args={[8.5, 7]} />
+    <meshStandardMaterial map={darkGroundTex()} roughness={0.95} />
+  </mesh>
+);
+
 export const SetBefore: React.FC<P> = ({f, st, cam}) => (
   <>
     <KampungWorld warung="PASAR MALAM" bengkel="LAPAK BUAH" bengkelBg="#2f6f73" />
@@ -667,6 +753,7 @@ export const SetBefore: React.FC<P> = ({f, st, cam}) => (
     <FlagPoles />
     <DarkCanopy />
     <BackdropFence />
+    <DarkGroundZ4 />
   </>
 );
 
