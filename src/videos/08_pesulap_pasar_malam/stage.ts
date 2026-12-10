@@ -1,4 +1,17 @@
-// stage.ts — Topi Pesulap Pasar Malam (9 Des 2026)
+// stage.ts — Topi Pesulap Pasar Malam (9 Des 2026, rev v9 10 Des 2026)
+// REV v9 (perintah L 19:53 WIB — banding vs referensi + kostum berubah):
+//   recast total: magee -> mageeNight (rig baru, ungu+emas), shopper ->
+//   goldman, youngwoman -> nurse, oldman -> grandma, youngman -> paperboy;
+//   teacher KEMBALI di FS end; koin tetap di meja sejak korban1 (reprise
+//   Poin 21); goldman hook TETAP (-22.3, 5.0) — posisi v8 yang aman
+//   untuk ECU topi F3 (geser ke -23,0 memicu FGBLOCK hook2); garis
+//   pandang F1 ke kepalanya tetap bersih 0,64 m dari tiang gerbang.
+//   goldman end (-20.5 -> -21.5, OCCL end0: tiang timur); mary korban2
+//   (-5,0 -> -3,5, FGBLOCK korban21: samping kamera F11).
+//   Naskah 1 kata: "kakek" -> "nenek" (script.txt + timeline.ts WORDS).
+//   Figuran nurse di hook/korban2 diganti shopper/mary supaya tidak ada
+//   2 nurse dalam satu shot. paperboy berskala 0,64 (rig anak) —
+//   "pemuda" pengintai kini bertubuh kecil; dicatat sebagai risiko v9.
 // 3D Engine v1 · 1 DUNIA (pasar malam, KampungWorld, papan "PASAR MALAM")
 // + 4 ZONA + perubahan waktu (senja golden -> malam golden -> kilas
 // balik day -> malam golden). Zona: Z1 lapak sulap (meja Magee di
@@ -49,11 +62,11 @@ export type Stage = {
 
 type V3 = [number, number, number];
 
-// jalan merangkak youngman di selidik: (-29.5, 5.2) -> (-25.7, 3.3)
+// jalan merangkak paperboy di selidik: (-29.5, 5.2) -> (-25.7, 3.55)
 // (merangkak selama F17 EWS, selesai tepat sebelum cut F18 over-shoulder.
-// Titik akhir (-25.7, 3.3) dihitung dari geometri over-shoulder F18:
-// youngman ~1,8 m dari Magee (az -68), kamera az -80 fov 30 -> youngman
-// ~17° off-axis, sepotong kepala di tepi frame (pola Kopi F9).)
+// REV v9.1: titik akhir 3,3 -> 3,55 — kepala paperboy keluar penuh dari
+// frame hold F18 (dbg-f18.ts: cheekL NDC 0,78-0,81 = satu-satunya titik
+// di dalam frame, EDGE x6); F18 jadi MCU samping Magee yang bersih.)
 function walkP(x0: number, z0: number, x1: number, z1: number, a: number, b: number, lf: number): V3 {
   const u = cl((lf - a) / (b - a), 0, 1);
   return [x0 + (x1 - x0) * u, 0, z0 + (z1 - z0) * u];
@@ -81,14 +94,14 @@ export function stage(f: number): Stage {
 
   if (shot === 'hook') {
     // Z1 LAPAK SULAP + Z3 KERUMUNAN (senja, golden): Magee di balik meja,
-    // shopper + youngwoman menonton, 3 figuran kerumunan di latar (z 9,5-10,5)
+    // goldman + nurse menonton, 3 figuran kerumunan di latar (z 9,5-10,5)
     // — grup WS membentang x -25,8..-10 sehingga kamera WS mundur cukup
     // jauh untuk establishing (pola Kopi F1: WS butuh grup, bukan 1 orang).
     clock = 18;
     hatGlow = glowAt(lf, W('hook', 'mengeluarkan'));
     P.push(
       {
-        who: 'magee',
+        who: 'mageeNight',
         p: [-24, 0, 2.6],
         ...seq(lf, [
           [0, 'present', 'happy'],
@@ -102,17 +115,17 @@ export function stage(f: number): Stage {
         // pindah shopper semuanya gagal di tempat lain: (-20.5, 5.5)
         // membelah spanduk oleh tiang listrik di F1; (-23.5, 5.0)
         // mempersempit WS + menutupi papan SULAP MAGEE di F1;
-        // (-22.8, 4.5) menutupi ECU topi F3 (FGBLOCK hook2 f82-114)
-        // karena 0,9 m dari kamera ECU. Solusi untuk FGBLOCK F2
-        // (0,5 m dari bidang samping kamera az 70) dipindah ke
-        // KAMERA: F2 az 70 -> 80 (lihat takes.ts).
-        who: 'shopper',
+        // REV v9: goldman hook TETAP di (-22.3, 5.0) — posisi v8 shopper
+        // yang AMAN untuk ECU topi F3. (Geser ke -23,0 memicu FGBLOCK
+        // hook2 f82-124; garis pandang F1 ke kepalanya tetap bersih
+        // 0,64 m dari tiang timur gerbang — dihitung dbg-cam.ts.)
+        who: 'goldman',
         p: [-22.3, 0, 5.0],
         ...seq(lf, [[0, 'idle', 'happy']]),
         gaze: [-24, 1.0, 2.6],
       },
       {
-        who: 'youngwoman',
+        who: 'nurse',
         p: [-25.8, 0, 5.3],
         ...seq(lf, [[0, 'idle', 'happy']]),
         gaze: [-24, 1.0, 2.6],
@@ -124,7 +137,7 @@ export function stage(f: number): Stage {
         gaze: [-24, 1.0, 2.6],
       },
       {
-        who: 'nurse',
+        who: 'shopper',
         p: [-10, 0, 10.5],
         ...seq(lf, [[0, 'idle', 'neutral']]),
         gaze: [-24, 1.0, 2.6],
@@ -159,13 +172,13 @@ export function stage(f: number): Stage {
     );
   } else if (shot === 'tokoh') {
     // Z1 LAPAK SULAP (senja, golden): Magee mengangkat topi, koin emas
-    // keluar untuk shopper. Koin muncul (pop) saat kata "keluar".
+    // keluar untuk goldman. Koin muncul (pop) saat kata "keluar".
     clock = 18;
     coinOut = lf < W('tokoh', 'keluar') ? 0 : sm01(cl((lf - W('tokoh', 'keluar')) / 8, 0, 1));
     hatGlow = glowAt(lf, W('tokoh', 'keluar'));
     P.push(
       {
-        who: 'magee',
+        who: 'mageeNight',
         p: [-24, 0, 2.6],
         ...seq(lf, [
           [0, 'present', 'happy'],
@@ -178,7 +191,7 @@ export function stage(f: number): Stage {
         // shopper di (-20.5, 5.2): DI BELAKANG kamera F4 (MS magee az 70)
         // — posisi lama (-22.3, 5.0) berada 1,5 m di samping kamera dan
         // proyeksinya "membungkus" hingga menutupi wajah Magee (OCCL).
-        who: 'shopper',
+        who: 'goldman',
         p: [-20.5, 0, 5.2],
         ...seq(lf, [
           [0, 'idle', 'happy'],
@@ -188,8 +201,8 @@ export function stage(f: number): Stage {
       },
     );
   } else if (shot === 'korban1') {
-    // Z1 LAPAK SULAP (senja, golden): shopper menggigit koin — cokelat.
-    // Aksi "gigit" tidak ada di rig: shopper mencondongkan badan ke meja
+    // Z1 LAPAK SULAP (senja, golden): goldman menggigit koin — cokelat.
+    // Aksi "gigit" tidak ada di rig: goldman mencondongkan badan ke meja
     // (lean = 'think'), lalu kaget ("Cokelat.") dan bingung ("manis?").
     // REV v8 (Poin 33): 'think'/'shrug' TIDAK AMAN di CU/MCU (lengan
     // menyilang X memenuhi frame, t_004/t_005 v7) — ganti 'idle',
@@ -198,7 +211,7 @@ export function stage(f: number): Stage {
     clock = 18;
     coinOut = 1;
     P.push({
-      who: 'shopper',
+      who: 'goldman',
       p: [-22.3, 0, 5.0],
       ...seq(lf, [
         [0, 'idle', 'neutral'],
@@ -208,17 +221,22 @@ export function stage(f: number): Stage {
       gaze: [-24, 1.0, 3.6],
     });
   } else if (shot === 'korban2') {
-    // Z3 KERUMUNAN (malam, golden): youngwoman berharap di tengah
+    // Z3 KERUMUNAN (malam, golden): nurse berharap di tengah
     // kerumunan; anting keluar dari topi (Z1) saat kata "Keluar" — cut
     // ECU ke meja. Anting tetap di meja sampai akhir beat.
     // REV v8 (Poin 33): 'think'/'shrug' -> 'idle' di CU F11/F13
     // (lengan X di t_005 v7); ekspresi dipertahankan.
     clock = 19;
+    // REV v9 (Poin 21, reprise): koin TETAP di meja dari korban1 —
+    // v8 coinOut default 0 di beat ini sehingga koin menghilang antar
+    // beat. Meja kini berakumulasi: topi+tongkat (hook) -> +koin
+    // (korban1) -> +anting (korban2) -> topi ditutup (end).
+    coinOut = 1;
     earringOut = lf < W('korban2', 'Keluar') ? 0 : sm01(cl((lf - W('korban2', 'Keluar')) / 8, 0, 1));
     hatGlow = glowAt(lf, W('korban2', 'Keluar'));
     P.push(
       {
-        who: 'youngwoman',
+        who: 'nurse',
         p: [-8, 0, 9.0],
         ...seq(lf, [
           [0, 'idle', 'happy'],
@@ -234,8 +252,8 @@ export function stage(f: number): Stage {
         gaze: [-8, 1.0, 9.0],
       },
       {
-        who: 'nurse',
-        p: [-5.0, 0, 10.0],
+        who: 'mary',
+        p: [-3.5, 0, 10.0],
         ...seq(lf, [[0, 'idle', 'neutral']]),
         gaze: [-8, 1.0, 9.0],
       },
@@ -272,7 +290,7 @@ export function stage(f: number): Stage {
       },
     );
   } else if (shot === 'bukti') {
-    // Z1 LAPAK SULAP (malam, golden): oldman memeriksa koin + anting
+    // Z1 LAPAK SULAP (malam, golden): grandma memeriksa koin + anting
     // di atas meja; Magee menonton dari balik meja.
     // REV v8 (Poin 33): 'think'/'point'/'shrug' -> 'idle'/'lookSide'/
     // 'idle' di MCU/CU F14/F15 (lengan X + tunjuk di t_008 v7).
@@ -281,7 +299,7 @@ export function stage(f: number): Stage {
     earringOut = 1;
     P.push(
       {
-        who: 'oldman',
+        who: 'grandma',
         p: [-21.8, 0, 5.2],
         ...seq(lf, [
           [0, 'idle', 'suspicious'],
@@ -291,15 +309,15 @@ export function stage(f: number): Stage {
         gaze: [-24, 1.0, 3.6],
       },
       {
-        who: 'magee',
+        who: 'mageeNight',
         p: [-24, 0, 2.6],
         ...seq(lf, [[0, 'idle', 'neutral']]),
         gaze: [-21.8, 1.0, 5.2],
       },
     );
   } else if (shot === 'selidik') {
-    // Z4 BELAKANG LAPAK (malam, golden): youngman merangkak dari balik
-    // peti (-29.5, 5.2) ke posisi mengintai (-25.7, 3.3) selama F17 EWS;
+    // Z4 BELAKANG LAPAK (malam, golden): paperboy merangkak dari balik
+    // peti (-29.5, 5.2) ke posisi mengintai (-25.7, 3.55) selama F17 EWS;
     // F18 over-shoulder dari belakangnya ke arah meja Magee.
     // REV v2 (still 9 Des 2026): aksi jalan 'lookSide' (berdiri tegak,
     // menoleh) diganti 'tiredWalk' (membungkuk, langkah pelan) — di
@@ -307,10 +325,16 @@ export function stage(f: number): Stage {
     // bukan menyelinap. 'tiredWalk' adalah postur membungkuk terdekat
     // yang dimiliki rig untuk "merangkak/mengintai".
     clock = 19;
-    const p = walkP(-29.5, 5.2, -25.7, 3.3, 0, W('selidik', 'Magee'), lf);
+    // REV v9.1 (cacat 5 — gates EDGE x6 f878-888 selidik1): ujung jalan
+    // digeser +0,25 m ke selatan (3,3 -> 3,55) supaya kepala paperboy
+    // keluar penuh dari frame hold F18 (dbg-f18.ts: cheekL NDC 0,78-0,81
+    // = satu-satunya titik di dalam frame). Harga: F18 kehilangan
+    // foreground over-shoulder, jadi MCU samping Magee yang bersih —
+    // itu harga demi warnings=0 (nol waive).
+    const p = walkP(-29.5, 5.2, -25.7, 3.55, 0, W('selidik', 'Magee'), lf);
     P.push(
       {
-        who: 'youngman',
+        who: 'paperboy',
         p,
         ...seq(lf, [
           [0, 'tiredWalk', 'suspicious'],
@@ -319,7 +343,7 @@ export function stage(f: number): Stage {
         gaze: [-24, 1.1, 3.6],
       },
       {
-        who: 'magee',
+        who: 'mageeNight',
         p: [-24, 0, 2.6],
         // REV v8 (Poin 33): 'present' -> 'idle' di F18 over-shoulder
         // (lengan terentang di MCU, t_011 v7).
@@ -341,7 +365,7 @@ export function stage(f: number): Stage {
       // kepalanya di F20/F21 (t_012 v7); jarak ke nurse (-6.5, 4.8)
       // jadi ~2,4 m, aman.
       P.push({
-        who: 'magee',
+        who: 'mageeNight',
         p: [-8.8, 0, 5.5],
         ...seq(lf, [
           [0, 'idle', 'neutral'],
@@ -362,7 +386,7 @@ export function stage(f: number): Stage {
     } else {
       coinOut = lf < W('temu', 'menyiapkan') ? 0 : sm01(cl((lf - W('temu', 'menyiapkan')) / 8, 0, 1));
       P.push({
-        who: 'magee',
+        who: 'mageeNight',
         p: [-24, 0, 2.6],
         ...seq(lf, [[W('temu', 'Lalu'), 'present', 'happy']]),
         gaze: 'cam',
@@ -386,7 +410,7 @@ export function stage(f: number): Stage {
     earringOut = 1;
     hatGlow = lf < W('penjelasan', 'disiapkan') ? 0 : sm01(cl((lf - W('penjelasan', 'disiapkan')) / 12, 0, 1)) * 0.5;
     P.push({
-      who: 'magee',
+      who: 'mageeNight',
       p: [-24, 0, 2.6],
       talk: true,
       // REV v8 (Poin 33): pose 'talk' -> 'idle' di MCU F23/F25 (lengan
@@ -401,14 +425,15 @@ export function stage(f: number): Stage {
   } else if (shot === 'end') {
     // Z1+Z3 (malam, golden): "besok malam" — Magee DUDUK di peti
     // (-22.7, 2.9, hip 0,5 m, peti TIDAK didaftarkan di solids — pola
-    // Kopi), topi DITUTUP di atas meja, 4 penonton berdiri mendengarkan.
+    // Kopi), topi DITUTUP di atas meja, 5 penonton berdiri mendengarkan
+    // (REV v9: teacher kembali — 6 orang di FS end).
     clock = 19;
     coinOut = 1;
     earringOut = 1;
     hatClosed = lf >= W('end', 'menutup');
     P.push(
       {
-        who: 'magee',
+        who: 'mageeNight',
         p: [-22.7, 0, 2.9],
         sit: true,
         ...seq(lf, [
@@ -429,19 +454,23 @@ export function stage(f: number): Stage {
         // frame. Di F26 FS (kamera z ~11) busur tetap jadi bagian grup.
         // Di F28 MCU (kamera z ~4,9) keempatnya 0,4-0,7 m di depan
         // kamera tapi 50°+ off-axis — juga di luar frame.
-        who: 'shopper',
-        p: [-20.5, 0, 5.3],
+        // REV v9: goldman end (-20.5 -> -21.5): garis pandang F26 ke
+        // kepalanya memotong z 7 di x -21,30 — tepat di tiang timur
+        // gerbang (OCCL end0 98f). Di -21,5 garis pandang memotong z 7
+        // di -22,20 (0,86 m dari tiang).
+        who: 'goldman',
+        p: [-21.5, 0, 5.3],
         ...seq(lf, [[0, 'idle', 'happy']]),
         gaze: [-22.7, 1.0, 2.9],
       },
       {
-        who: 'youngwoman',
+        who: 'nurse',
         p: [-25.3, 0, 5.3],
         ...seq(lf, [[0, 'idle', 'happy']]),
         gaze: [-22.7, 1.0, 2.9],
       },
       {
-        who: 'oldman',
+        who: 'grandma',
         p: [-20.5, 0, 6.2],
         ...seq(lf, [[0, 'idle', 'happy']]),
         gaze: [-22.7, 1.0, 2.9],
@@ -464,8 +493,18 @@ export function stage(f: number): Stage {
         // ~0) sehingga proyeksinya "membungkus" frame; di z 7,5 ia
         // 108° off-axis (jelas di belakang kamera) sehingga aman.
         // Youngwoman (-25.3, 5.3) tidak menghalangi papan, dibiarkan.
-        who: 'youngman',
+        who: 'paperboy',
         p: [-27.5, 0, 7.5],
+        ...seq(lf, [[0, 'idle', 'happy']]),
+        gaze: [-22.7, 1.0, 2.9],
+      },
+      {
+        // REV v9 (Poin 27): teacher KEMBALI di FS end — v8 ia hilang
+        // (5 dari 6 orang). Posisi (-23, 6.8): DI BELAKANG kamera CU F27
+        // (z ~4,1) dan MCU F28 (z ~4,9) sehingga aman dari FGBLOCK,
+        // tapi di depan kamera FS F26 (z ~11) sehingga masuk grup end.
+        who: 'teacher',
+        p: [-23, 0, 6.8],
         ...seq(lf, [[0, 'idle', 'happy']]),
         gaze: [-22.7, 1.0, 2.9],
       },
