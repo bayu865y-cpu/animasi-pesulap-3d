@@ -1,4 +1,23 @@
-// Continuous camera takes for "Topi Pesulap Pasar Malam" (9 Des 2026, rev v2)
+// Continuous camera takes for "Topi Pesulap Pasar Malam" (9 Des 2026, rev v2, rev v9 10 Des 2026)
+// REV v9 (perintah L 19:53 WIB — banding vs referensi, Poin 2/5/21/22/23/24/27/28):
+//   - F1 WS lewat GERBANG DEPAN (set.tsx) — framing berlapis;
+//     push 1.04 -> 1.06. El F1 TETAP 12: proyeksi kamera F1 (dbg-cam.ts)
+//     menaruh papan "SULAP MAGEE" di NDC y -0,09..-0,19, sedangkan pita
+//     caption di NDC y -0,37..-0,44 — TIDAK overlap di v9 (jarak ~207 px).
+//     Verifikasi akhir tetap di still test render.
+//   - F17 EWS selidik DIRANCANG ULANG jadi EWS SPEKTAKEL pasar malam
+//     (az 90 el 14 fov 22 -> az 20 el 32 fov 45, subjek paperboy+
+//     mageeNight): manusia kecil, lampu + papan memenuhi frame.
+//     az 35 DICOBA dan DIBATALKAN (OCCL selidik0 mageeNight 102f —
+//     lihat K F17); az 20 + gerbang RENDAH yang dipakai.
+//   - F24 CU bukti -> TOP-DOWN ECU (az 0 el 85, ecu: true, dolly 1,5,
+//     push 1.08): topi dari atas + koin + anting di meja berpola —
+//     ganti salah satu ECU hold (t_015/t_016 v8 yang nyaris identik).
+//   - F26 FS end: +teacher (6 orang), push 1.02 -> 1.04, sy 0,12
+//     (grup naik di frame, jalan bawah berkurang).
+//   - Recast: magee->mageeNight, shopper->goldman, youngwoman->nurse,
+//     oldman->grandma, youngman->paperboy (stage.ts).
+//   - Hitung framing: ECU 5, CU 11, MCU 7, MS 1, FS 1, WS 2, EWS 1 = 28.
 // Aturan KOREKSI tonton ulang (TONTON_ULANG.md + WORKFLOW_GABUNGAN §3.2/§3.3):
 //   - 1 DUNIA (pasar malam) + 4 ZONA + 2 perubahan waktu (senja golden ->
 //     kilas balik day -> malam golden). REV v2: 'workshop' dibatalkan
@@ -103,17 +122,25 @@
 //     15°, bukan 65°, sehingga di tengah dolly (t_015 v7: topi terpotong
 //     setengah di tepi kiri) prop tetap di tengah frame; kamera
 //     menetap 1,5 dtk lebih awal dan hold CU bukti jadi ~3,9 dtk.
-//   - Over-shoulder F18 (pola Kopi F9 + Keranjang EWS): subjek magee,
-//     pengamat youngman ~1,8 m dari Magee (di (-25.7, 3.3), az -68 dari
-//     Magee), kamera az -80 fov 30 — youngman ~17° off-axis, sepotong
+//     REV v9: F24 BUKAN lagi CU az 70 — jadi TOP-DOWN ECU az 0 el 85
+//     (ganti ECU hold t_015/t_016). Ayunan dolly F23->F24 kini besar
+//     (az 55 -> 0, el 12 -> 85); bila gates CAMFACE/CAMIN gagal di
+//     tengah dolly, ganti move F24 jadi 'whip' (snap 0,3 dtk).
+//   - Over-shoulder F18 (pola Kopi F9 + Keranjang EWS): subjek mageeNight,
+//     pengamat paperboy ~1,8 m dari Magee (di (-25.7, 3.3), az -68 dari
+//     Magee), kamera az -80 fov 30 — paperboy ~17° off-axis, sepotong
 //     kepala di tepi frame. EDGE warning di sini EXPECTED (kepala di
 //     tepi), seperti di Keranjang v2/Kopi — jangan "memperbaiki" sampai
 //     efek over-shoulder-nya hilang. Verifikasi dengan still.
+//     REV v9: paperboy berskala 0,64 (kepala ~1,15 m, lebih rendah dari
+//     youngman) — kepala pengintai jatuh lebih rendah di tepi frame;
+//     bila over-shoulder tidak terbaca di still, turunkan el F18 7 -> 3.
 //   - Setiap key set arc: 0 (pola Keranjang v2 — ARC_DRIFT ±5° berbahaya
 //     di dekat fasad warung dan meja sulap).
 //
 // DAFTAR FRAMING per beat (zona | skala | az/el | gerak):
-//   hook       Z1+Z3     WS  grup az 20 el 12 hold     -> CU magee az 40 el 4 arc
+//   hook       Z1+Z3     WS  grup az 20 el 12 hold LEWAT GERBANG DEPAN
+//                         -> CU mageeNight az 40 el 4 arc
 //                         -> ECU topi az 70 el 5 dolly
 //   REV v8 (F2 az -15 -> 70 -> 80 -> CU az 40): dari selatan (az -15)
 //   kamera MCU (D~1,5 m) mendarat TEPAT di selatan meja — topi 0,6 m
@@ -134,23 +161,23 @@
 //   (aman); Magee tetap 3/4 frontal; progresi hook WS 20 -> CU 40 ->
 //   ECU 70 tetap dinamis. F2 kini CU (bukan MCU) — total framing tetap
 //   28: ECU 4, CU 12, MCU 7, MS 1, FS 1, WS 2, EWS 1 (7/7 ukuran).
-//   tokoh      Z1        MS  magee az 70 el 4 hold    -> CU magee az 70 el 4 arc (punch-in)
+//   tokoh      Z1        MS  mageeNight az 70 el 4 hold -> CU mageeNight az 70 el 4 arc (punch-in)
 //                         -> ECU koin az 30 el 10 whip
-//   korban1    Z1        CU  shopper az 15 el 4 hold   -> ECU koin az 30 el 10 whip
-//                         -> MCU shopper az 25 el 3 pullpush
-//   korban2    Z3        WS  crowd az -15 el 11 hold   -> CU youngwoman az 10 el 4 arc
-//                         -> ECU anting az 135 el 8 whip -> CU youngwoman az -25 el 5 whip
-//   bukti      Z1        MCU oldman az -10 el 4 hold   -> CU oldman az 20 el 3 arc
+//   korban1    Z1        CU  goldman az 15 el 4 hold   -> ECU koin az 30 el 10 whip
+//                         -> MCU goldman az 25 el 3 pullpush
+//   korban2    Z3        WS  crowd az -15 el 11 hold   -> CU nurse az 10 el 4 arc
+//                         -> ECU anting az 135 el 8 whip -> CU nurse az -25 el 5 whip
+//   bukti      Z1        MCU grandma az -10 el 4 hold  -> CU grandma az 20 el 3 arc
 //                         -> CU bukti az 0 el 30 dolly
-//   selidik    Z4        EWS youngman az 90 el 14 fov 22 hold
-//                         -> MCU magee az -80 el 7 fov 30 pullpush (OVER-SHOULDER)
-//                         -> CU youngman az -20 el 5 arc
-//   temu       Z2->Z1    MCU magee az 15 el 4 hold     -> CU magee az -20 el -4 arc (low angle)
+//   selidik    Z4+EWS    EWS SPEKTAKEL paperboy+mageeNight az 20 el 32 fov 45 hold
+//                         -> MCU mageeNight az -80 el 7 fov 30 pullpush (OVER-SHOULDER)
+//                         -> CU paperboy az -20 el 5 arc
+//   temu       Z2->Z1    MCU mageeNight az 15 el 4 hold -> CU mageeNight az -20 el -4 arc (low angle)
 //                         -> CU topi az 60 el 6 arc (kilas balik, Z1)
-//   penjelasan Z1        MCU magee az 55 el 12 hold    -> CU bukti az 70 el 25 dolly (dur 1,5)
-//                         -> MCU magee az -15 el 8 arc
-//   end        Z1+Z3     FS  grup az -15 el 10 crane 1 -> CU magee az 0 el 3 dolly
-//                         -> MCU magee az 10 el 5 arc
+//   penjelasan Z1        MCU mageeNight az 55 el 12 hold -> TOP-DOWN ECU bukti az 0 el 85 dolly (dur 1,5)
+//                         -> MCU mageeNight az -15 el 8 arc
+//   end        Z1+Z3     FS  grup 6 org az -15 el 10 crane 1 sy 0,12 -> CU mageeNight az 0 el 3 dolly
+//                         -> MCU mageeNight az 10 el 5 arc
 //   REV v8 (el naik di WS/EWS/FS: F1 8->12, F10 6->11, F17 8->14,
 //   F26 5->10; F18 4->7; F26 crane 2->1 + push 1,04->1,02): kurangi
 //   porsi langit siang di frame lebar + jaga spanduk "PASAR MALAM"
@@ -180,23 +207,32 @@ export const PROPS: Props = {
   // rect [0,30, 0,32, 0,30] memundurkan kamera ~1,5 m sehingga prop
   // terbaca, bukan dinding blur).
   topi: [[-24, 1.16, 3.55], [0.35, 0.3, 0.35]],
-  // koin emas di atas meja (-23.55, 3.45), pusat y 1.0
+  // koin emas di atas meja (-23.64, 3.45), pusat y 1.0
   // REV v2: rect [0,25, 0,12, 0,25] → [0,15, 0,08, 0,15] — di v2 CU
   // koin (F8) kamera 1,5 m dari koin tapi sisi meja (1,6 m) memenuhi
   // frame dan koin hanya ~2% frame. Rect lebih rapat = kamera lebih
   // dekat, koin lebih besar. Meja tetap jadi konteks (permukaan ungu).
-  koin: [[-23.55, 1.0, 3.45], [0.15, 0.08, 0.15]],
-  // anting di atas meja (-24.45, 3.45), pusat y 1.0
+  // REV v9.1 (cacat 3 — koin terpotong tepi kanan F24 top-down):
+  // pusat -23.55 -> -23.64 (masuk frame, 0,045 m dari tepi brim topi).
+  koin: [[-23.64, 1.0, 3.45], [0.15, 0.08, 0.15]],
+  // anting di atas meja (-24.36, 3.45), pusat y 1.0
   // REV v2: rect [0,18, 0,1, 0,18] membuat anting hanya ~19% lebar
   // frame di still f0515 — diperketat ke [0,12, 0,08, 0,12] supaya
   // anting memenuhi frame ECU (tetap ada konteks meja di sekeliling).
-  anting: [[-24.45, 1.0, 3.45], [0.12, 0.08, 0.12]],
+  // REV v9.1 (cacat 3/4 — anting terpotong tepi kiri F24, ECU F12
+  // ~37% lebar): pusat -24.45 -> -24.36 (masuk frame, 0,025 m dari
+  // tepi brim); rect [0,12, 0,08, 0,12] -> [0,10, 0,07, 0,10] supaya
+  // ECU F12 >= 40% lebar frame (37% * 0,12/0,10 = ~44%).
+  anting: [[-24.36, 1.0, 3.45], [0.10, 0.07, 0.10]],
   // topi + koin + anting sekaligus (bukti F16, penjelasan F24):
-  // pusat (-24, 1.05, 3.5), bentang x 0.9 (koin -23.55 .. anting -24.45)
+  // pusat (-24, 1.05, 3.5), bentang x 0.9 (koin -23.64 .. anting -24.36)
   // REV v2: rect [0,55, 0,12, 0,2] → [0,45, 0,25, 0,2] — setengah-
   // tinggi 0,12 tidak menutupi mahkota topi (0,34 m); 0,25 menutupi
   // topi utuh. Lebar diperketat supaya kamera tidak mundur 2,8 m.
-  bukti: [[-24, 1.05, 3.5], [0.45, 0.25, 0.2]],
+  // REV v9.1: lebar x 0,45 -> 0,50 (koin + anting masuk utuh di F24);
+  // hz tetap 0,2 supaya kaki/torso Magee di tepi atas F24 tidak
+  // bertambah.
+  bukti: [[-24, 1.05, 3.5], [0.50, 0.25, 0.2]],
 };
 
 export const TAKES: Take[] = [
@@ -204,8 +240,8 @@ export const TAKES: Take[] = [
     name: 'hook',
     why: 'Z1 LAPAK SULAP + Z3 KERUMUNAN (senja, golden): WS pasar malam sebagai establishing (fasad PASAR MALAM + meja sulap + kerumunan), MCU Magee saat "topi pesulap ini", ECU topi saat "mengeluarkan"',
     keys: [
-      K(R.hook, ['magee', 'shopper', 'youngwoman'], 'WS', 20, 12, 55, {push: 1.04, arc: 0}),
-      K(T('hook', 'pesulap'), 'magee', 'CU', 40, 4, 40, {move: 'arc', lead: 0.25, dur: 0.8, push: 1.07, arc: 0, smooth: 0, track: 2}),
+      K(R.hook, ['mageeNight', 'goldman', 'nurse'], 'WS', 20, 12, 55, {push: 1.06, arc: 0}),
+      K(T('hook', 'pesulap'), 'mageeNight', 'CU', 40, 4, 40, {move: 'arc', lead: 0.25, dur: 0.8, push: 1.07, arc: 0, smooth: 0, track: 2}),
       K(T('hook', 'mengeluarkan'), 'prop:topi', 'ECU', 70, 5, 40, {ecu: true, move: 'dolly', lead: 0.2, dur: 0.75, push: 1.07, arc: 0}),
     ],
   },
@@ -213,73 +249,73 @@ export const TAKES: Take[] = [
     name: 'tokoh',
     why: 'Z1 LAPAK SULAP (senja, golden): MS Magee mengangkat topi, CU Magee (punch-in, az sama 70) saat "Untuk pembeli yang pertama", ECU koin dengan WHIP saat "keluar koin emas" (reveal cepat, koin pop-in di kata yang sama, stage.ts). REV v2: F5 TERNYATA mulai di "keluar" (bukan "Untuk") dan F6 (MCU shopper, "emas.") hanya 0,7 dtk — keduanya flash. F6 DIHAPUS (reaksi shopper sudah ada di korban1 F7); F4b CU ditambah supaya F4 tidak 3,5 dtk sendirian dan F5 (ECU koin) dapat 1,44 dtk penuh.',
     keys: [
-      K(R.tokoh, 'magee', 'MS', 70, 4, 44, {push: 1.05, arc: 0}),
-      K(T('tokoh', 'Untuk'), 'magee', 'CU', 70, 4, 40, {move: 'arc', lead: 0.25, dur: 0.8, push: 1.07, arc: 0}),
+      K(R.tokoh, 'mageeNight', 'MS', 70, 4, 44, {push: 1.05, arc: 0}),
+      K(T('tokoh', 'Untuk'), 'mageeNight', 'CU', 70, 4, 40, {move: 'arc', lead: 0.25, dur: 0.8, push: 1.07, arc: 0}),
       K(T('tokoh', 'keluar'), 'prop:koin', 'ECU', 30, 10, 40, {ecu: true, move: 'whip', lead: 0.2, dur: 0.6, push: 1.07, arc: 0}),
     ],
   },
   {
     name: 'korban1',
-    why: 'Z1 LAPAK SULAP (senja, golden): CU shopper mencondongkan badan ke koin, ECU koin saat "Cokelat.", MCU shopper bingung saat "Emas kok manis?". REV v2: CU koin el 12 → 25 — di v2 kamera rendah (el 12) dan sisi meja (1,6 m) memenuhi frame, koin hanya ~2% frame; el 25 menunduk ke permukaan meja. REV v3: CU → ECU (ecu: true) — el 25 + rect rapat [0,15, 0,08, 0,15] + dolly hanya menaikkan koin ke ~8% frame (koin tetap kecil, meja dominan). REV v4: F8 disamakan dengan F5 (az 30, el 10, whip 0,6 dtk) — F5 terbukti membuat koin ~40% frame; dolly + el 25 ternyata tidak membawa kamera sedekat whip + el 10. Dua ECU koin (F5 reveal, F8 "cokelat") boleh — beda beat, beda fungsi. REV v6 (koreksi ref05/06 — wajah besar): F7 MCU → CU — reaksi kaget shopper harus mengisi 1/2 frame seperti CU referensi, bukan MS/WS jauh.',
+    why: 'Z1 LAPAK SULAP (senja, golden): CU goldman mencondongkan badan ke koin, ECU koin saat "Cokelat.", MCU goldman bingung saat "Emas kok manis?". REV v2: CU koin el 12 → 25 — di v2 kamera rendah (el 12) dan sisi meja (1,6 m) memenuhi frame, koin hanya ~2% frame; el 25 menunduk ke permukaan meja. REV v3: CU → ECU (ecu: true) — el 25 + rect rapat [0,15, 0,08, 0,15] + dolly hanya menaikkan koin ke ~8% frame (koin tetap kecil, meja dominan). REV v4: F8 disamakan dengan F5 (az 30, el 10, whip 0,6 dtk) — F5 terbukti membuat koin ~40% frame; dolly + el 25 ternyata tidak membawa kamera sedekat whip + el 10. Dua ECU koin (F5 reveal, F8 "cokelat") boleh — beda beat, beda fungsi. REV v6 (koreksi ref05/06 — wajah besar): F7 MCU → CU — reaksi kaget shopper harus mengisi 1/2 frame seperti CU referensi, bukan MS/WS jauh.',
     keys: [
-      K(R.korban1, 'shopper', 'CU', 15, 4, 40, {push: 1.05, arc: 0}),
+      K(R.korban1, 'goldman', 'CU', 15, 4, 40, {push: 1.05, arc: 0}),
       K(T('korban1', 'Cokelat.'), 'prop:koin', 'ECU', 30, 10, 40, {ecu: true, move: 'whip', lead: 0.2, dur: 0.6, push: 1.07, arc: 0}),
-      K(T('korban1', 'manis?'), 'shopper', 'MCU', 25, 3, 40, {move: 'pullpush', lead: 0.2, dur: 0.8, push: 1.06, arc: 0}),
+      K(T('korban1', 'manis?'), 'goldman', 'MCU', 15, 3, 40, {move: 'pullpush', lead: 0.2, dur: 0.8, push: 1.06, arc: 0}), // REV v9: az 25 -> 15: jalur pullpush F8->F9 menyerempet sudut tiang timur gerbang (CAMIN korban12~ f398, kamera (-21.39, 0.89, 7.06)). Di az 15 jalur di z 7 ada di x ~-21,83 (0,43 m dari tiang).
     ],
   },
   {
     name: 'korban2',
-    why: 'Z3 KERUMUNAN (malam, workshop): WS kerumunan (youngwoman di tengah, string light), CU youngwoman berharap, ECU anting saat "Keluar anting kiri", CU youngwoman kecewa saat "anting kanan". REV v6 (koreksi ref05/06 — wajah besar): F11 MCU → CU — wajah berharap youngwoman harus besar dan ekspresinya terbaca, seperti CU referensi.',
+    why: 'Z3 KERUMUNAN (malam, workshop): WS kerumunan (nurse di tengah, string light), CU nurse berharap, ECU anting saat "Keluar anting kiri", CU nurse kecewa saat "anting kanan". REV v6 (koreksi ref05/06 — wajah besar): F11 MCU → CU — wajah berharap youngwoman harus besar dan ekspresinya terbaca, seperti CU referensi.',
     keys: [
-      K(R.korban2, ['youngwoman', 'shopper2', 'nurse'], 'WS', -15, 11, 50, {push: 1.04, arc: 0}),
-      K(T('korban2', 'berharap'), 'youngwoman', 'CU', 10, 4, 40, {move: 'arc', lead: 0.25, dur: 0.8, push: 1.08, arc: 0, smooth: 0, track: 2}),
+      K(R.korban2, ['nurse', 'shopper2', 'mary'], 'WS', -15, 11, 50, {push: 1.04, arc: 0}),
+      K(T('korban2', 'berharap'), 'nurse', 'CU', 10, 4, 40, {move: 'arc', lead: 0.25, dur: 0.8, push: 1.08, arc: 0, smooth: 0, track: 2}),
       K(T('korban2', 'Keluar'), 'prop:anting', 'ECU', 135, 8, 40, {ecu: true, move: 'whip', lead: 0.2, push: 1.07, arc: 0, smooth: 0, track: 2}),
-      K(T('korban2', 'kanan.'), 'youngwoman', 'CU', -25, 5, 40, {move: 'whip', lead: 0.2, push: 1.06, arc: 0, smooth: 0, track: 2}),
+      K(T('korban2', 'kanan.'), 'nurse', 'CU', -25, 5, 40, {move: 'whip', lead: 0.2, push: 1.06, arc: 0, smooth: 0, track: 2}),
     ],
   },
   {
     name: 'bukti',
-    why: 'Z1 LAPAK SULAP (malam, workshop): MCU oldman di meja, CU oldman curiga saat "Selalu hampir benar", CU topi+koin+anting saat "Tidak pernah tepat". REV v2: CU bukti el 15 → 30 — di v2 kamera rendah dan meja menutupi prop (prop di atas meja terlihat dari samping, hampir edge-on, dan meja memenuhi frame); el 30 menunduk ke permukaan meja supaya topi+koin+anting terbaca. REV v6 (koreksi ref05/06 — wajah besar + lompatan skala): F14 MS → MCU — wajah curiga oldman lebih besar; MS kini tinggal F4 saja (28 framing: MS x1, sisanya CU/MCU/ECU/WS/FS/EWS).',
+    why: 'Z1 LAPAK SULAP (malam, workshop): MCU grandma di meja, CU grandma curiga saat "Selalu hampir benar", CU topi+koin+anting saat "Tidak pernah tepat". REV v2: CU bukti el 15 → 30 — di v2 kamera rendah dan meja menutupi prop (prop di atas meja terlihat dari samping, hampir edge-on, dan meja memenuhi frame); el 30 menunduk ke permukaan meja supaya topi+koin+anting terbaca. REV v6 (koreksi ref05/06 — wajah besar + lompatan skala): F14 MS → MCU — wajah curiga oldman lebih besar; MS kini tinggal F4 saja (28 framing: MS x1, sisanya CU/MCU/ECU/WS/FS/EWS).',
     keys: [
-      K(R.bukti, 'oldman', 'MCU', -10, 4, 40, {push: 1.05, arc: 0, smooth: 0}),
-      K(T('bukti', 'Selalu'), 'oldman', 'CU', 20, 3, 40, {move: 'arc', lead: 0.25, dur: 0.8, push: 1.06, arc: 0, smooth: 0, track: 2}),
+      K(R.bukti, 'grandma', 'MCU', -10, 4, 40, {push: 1.05, arc: 0, smooth: 0}),
+      K(T('bukti', 'Selalu'), 'grandma', 'CU', 20, 3, 40, {move: 'arc', lead: 0.25, dur: 0.8, push: 1.06, arc: 0, smooth: 0, track: 2}),
       K(T('bukti', 'tepat.'), 'prop:bukti', 'CU', 0, 30, 40, {move: 'dolly', lead: 0.2, dur: 0.75, push: 1.07, arc: 0, smooth: 0}),
     ],
   },
   {
     name: 'selidik',
-    why: 'Z4 BELAKANG LAPAK (malam, golden): EWS youngman merangkak dari balik peti ke posisi mengintai (az 90: peti + meja + lapak jadi latar), MCU OVER-SHOULDER dari belakangnya ke arah meja Magee saat "Magee tidak pernah" (~1,5 dtk), CU youngman curiga saat "menyentuh topi itu"',
+    why: 'Z4 BELAKANG LAPAK (malam, golden): EWS SPEKTAKEL pasar malam dari high angle (REV v9: az 20 el 32 fov 45 — manusia kecil, lampu + papan memenuhi frame) sambil paperboy merangkak dari balik peti ke posisi mengintai, MCU OVER-SHOULDER dari belakangnya ke arah meja Magee saat "Magee tidak pernah" (~1,5 dtk), CU paperboy curiga saat "menyentuh topi itu"',
     keys: [
-      K(R.selidik, 'youngman', 'EWS', 90, 14, 22, {push: 1.04, arc: 0, smooth: 0, track: 2}),
-      K(T('selidik', 'Magee'), 'magee', 'MCU', -80, 7, 30, {move: 'pullpush', lead: 0.2, dur: 0.8, push: 1.06, arc: 0, smooth: 0, track: 2}),
-      K(T('selidik', 'menyentuh'), 'youngman', 'CU', -20, 5, 40, {move: 'arc', lead: 0.25, dur: 0.8, push: 1.07, arc: 0, smooth: 0, track: 2}),
+      K(R.selidik, ['paperboy', 'mageeNight'], 'EWS', 20, 32, 45, {push: 1.04, arc: 0, smooth: 0, track: 2}), // REV v9: az 20 (az 35 DICOBA dan DIBATALKAN: garis pandang EWS ke mageeNight memotong z 7 di x -21,64..-21,16 — menabrak tiang timur gerbang 102f. Di az 20 garis magee di -22,95, aman; sapuan paperboy lolos karena gerbang RENDAH, lihat set.tsx).
+      K(T('selidik', 'Magee'), 'mageeNight', 'MCU', -80, 7, 30, {move: 'pullpush', lead: 0.2, dur: 0.8, push: 1.06, arc: 0, smooth: 0, track: 2}),
+      K(T('selidik', 'menyentuh'), 'paperboy', 'CU', -20, 5, 40, {move: 'arc', lead: 0.25, dur: 0.8, push: 1.07, arc: 0, smooth: 0, track: 2}),
     ],
   },
   {
     name: 'temu',
     why: 'KILAS BALIK day: MCU Magee mendengarkan di Z2 lorong makanan ("Ternyata seharian mendengarkan", ~1,1 dtk — bukan flash), CU low-angle Magee saat "bergumam di lapak-lapak", CU topi saat "menyiapkan benda itu di dalam topi" (Z1, teleport Z2->Z1 di cut, smooth: 0 + track: 2). REV v6 (koreksi ref05/06 — wajah besar): F20 MS → MCU — wajah mendengarkan Magee lebih besar; gerobak sate tetap jadi latar.',
     keys: [
-      K(R.temu, 'magee', 'MCU', 15, 4, 40, {push: 1.05, arc: 0, smooth: 0}),
-      K(T('temu', 'bergumam'), 'magee', 'CU', -20, -4, 40, {move: 'arc', lead: 0.25, dur: 0.8, push: 1.07, arc: 0, smooth: 0, track: 2}),
+      K(R.temu, 'mageeNight', 'MCU', 15, 4, 40, {push: 1.05, arc: 0, smooth: 0}),
+      K(T('temu', 'bergumam'), 'mageeNight', 'CU', -20, -4, 40, {move: 'arc', lead: 0.25, dur: 0.8, push: 1.07, arc: 0, smooth: 0, track: 2}),
       K(T('temu', 'menyiapkan'), 'prop:topi', 'CU', 60, 6, 40, {move: 'arc', lead: 0.25, dur: 0.8, push: 1.07, arc: 0, smooth: 0, track: 2}),
     ],
   },
   {
     name: 'penjelasan',
-    why: 'Z1 LAPAK SULAP (malam, golden): MCU Magee menjelaskan "Topi itu bukan sihir" — el 12 (bukan 5) supaya kamera melompati meja 0,95 m: meja jadi permukaan di bawah frame, bukan dinding ungu (still f1200 v1). Percobaan "Magee melangkah ke samping meja" dibatalkan (gates: FGBLOCK 23f + CAMFACE — ia mendarat 0,75 m dari kamera F24). CU topi+koin+anting saat "barang yang sudah disiapkan" (dolly 1,5 dtk, REV v8: 3,0 dtk terlalu lambat — di tengah dolly topi terpotong setengah di tepi frame, t_015 v7; az 120 -> 70 supaya ayunan dari F23 hanya 15°), MCU Magee bangga saat "menyiapkan dari ingatan". REV v2: CU bukti el 8 → 25 (alasan sama seperti F16 — kamera rendah membuat meja menutupi prop).',
+    why: 'Z1 LAPAK SULAP (malam, golden): MCU Magee menjelaskan "Topi itu bukan sihir" — el 12 (bukan 5) supaya kamera melompati meja 0,95 m: meja jadi permukaan di bawah frame, bukan dinding ungu (still f1200 v1). Percobaan "Magee melangkah ke samping meja" dibatalkan (gates: FGBLOCK 23f + CAMFACE — ia mendarat 0,75 m dari kamera F24). TOP-DOWN ECU topi+koin+anting saat "barang yang sudah disiapkan" (dolly 1,5 dtk, REV v9: ganti ECU hold t_015/t_016 v8 yang nyaris identik; bila gates gagal di tengah dolly, ganti move jadi whip), MCU Magee bangga saat "menyiapkan dari ingatan". REV v2: CU bukti el 8 → 25 (alasan sama seperti F16 — kamera rendah membuat meja menutupi prop).',
     keys: [
-      K(R.penjelasan, 'magee', 'MCU', 55, 12, 40, {push: 1.05, arc: 0, smooth: 0}),
-      K(T('penjelasan', 'disiapkan'), 'prop:bukti', 'CU', 70, 25, 40, {move: 'dolly', lead: 0.2, dur: 1.5, push: 1.07, arc: 0, smooth: 0}),
-      K(T('penjelasan', 'ingatan,'), 'magee', 'MCU', -15, 8, 40, {move: 'arc', lead: 0.25, dur: 0.8, push: 1.06, arc: 0, smooth: 0}),
+      K(R.penjelasan, 'mageeNight', 'MCU', 55, 12, 40, {push: 1.05, arc: 0, smooth: 0}),
+      K(T('penjelasan', 'disiapkan'), 'prop:bukti', 'ECU', 0, 85, 40, {ecu: true, move: 'dolly', lead: 0.2, dur: 1.5, push: 1.08, arc: 0, smooth: 0}),
+      K(T('penjelasan', 'ingatan,'), 'mageeNight', 'MCU', -15, 8, 40, {move: 'arc', lead: 0.25, dur: 0.8, push: 1.06, arc: 0, smooth: 0}),
     ],
   },
   {
     name: 'end',
-    why: 'Z1+Z3 (malam, golden): FS crane-up rombongan (Magee duduk di peti, 4 penonton berdiri) — az -15 dari barat daya supaya tiang listrik (x -20, z 12.6) keluar frame (still f1520 v1: tiang az 18 membelah frame), CU Magee saat "Magee menutup topinya", MCU Magee mendengarkan saat "duduk, dan mendengarkan". REV v6 (koreksi ref05/06 — lompatan skala berani): F27 MS → CU — lompatan FS → CU langsung (seperti ref05: ECU display → WS SPBU → CU wajah), bukan FS → MS yang tanggung. REV v8: el 5 -> 10 + crane 2 -> 1 + push 1,04 -> 1,02 — spanduk "PASAR MALAM" terpotong di akhir FS end (t_018 v7) karena crane+push mengencangkan frame; frame akhir kini lebih lebar.',
+    why: 'Z1+Z3 (malam, golden): FS crane-up rombongan (Magee duduk di peti, 5 penonton berdiri — REV v9: teacher kembali) — az -15 dari barat daya supaya tiang listrik (x -20, z 12.6) keluar frame (still f1520 v1: tiang az 18 membelah frame), CU Magee saat "Magee menutup topinya", MCU Magee mendengarkan saat "duduk, dan mendengarkan". REV v6 (koreksi ref05/06 — lompatan skala berani): F27 MS → CU — lompatan FS → CU langsung (seperti ref05: ECU display → WS SPBU → CU wajah), bukan FS → MS yang tanggung. REV v8: el 5 -> 10 + crane 2 -> 1 + push 1,04 -> 1,02 — spanduk "PASAR MALAM" terpotong di akhir FS end (t_018 v7) karena crane+push mengencangkan frame; frame akhir kini lebih lebar.',
     keys: [
-      K(R.end, ['magee', 'shopper', 'youngwoman', 'oldman', 'youngman'], 'FS', -15, 10, 50, {crane: 1, push: 1.02, arc: 0}),
-      K(T('end', 'menutup'), 'magee', 'CU', 0, 3, 40, {move: 'dolly', lead: 0.2, dur: 0.75, push: 1.07, arc: 0}),
-      K(T('end', 'mendengarkan.', 2), 'magee', 'MCU', 10, 5, 40, {move: 'arc', lead: 0.25, dur: 0.8, push: 1.06, arc: 0}),
+      K(R.end, ['mageeNight', 'goldman', 'nurse', 'grandma', 'paperboy', 'teacher'], 'FS', -15, 10, 50, {crane: 1, push: 1.04, arc: 0, sy: 0.25}), // REV v9.1 (cacat 6 — jalan bawah FS end ~35% kosong): sy 0,12 -> 0,25, grup naik di frame dan jalan bawah berkurang. Spanduk gapura (NDC y atas ~+0,60 di v9) naik ~0,13 NDC ke ~+0,73 — masih di dalam frame.
+      K(T('end', 'menutup'), 'mageeNight', 'CU', 0, 3, 40, {move: 'dolly', lead: 0.2, dur: 0.75, push: 1.07, arc: 0}),
+      K(T('end', 'mendengarkan.', 2), 'mageeNight', 'MCU', 10, 5, 40, {move: 'arc', lead: 0.25, dur: 0.8, push: 1.06, arc: 0}),
     ],
   },
 ];
