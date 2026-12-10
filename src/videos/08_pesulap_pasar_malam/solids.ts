@@ -32,6 +32,20 @@ const MINE: Box[] = [
   [-12.6, -11.4, 0, 1.0, 4.1, 4.9, 'drink stall'],
   // pagar kayu gelap barat (x -32, z 0..10, tinggi 2,5)
   [-32.1, -31.9, 0, 2.5, 0, 10, 'fence'],
+  // REV v9: papan bukti "BARANG DARI TOPI" (-20.6, z 1,82, tinggi 2,15)
+  [-21.25, -19.95, 0, 2.15, 1.75, 1.85, 'evidence board'],
+  // REV v9: gerbang depan (tiang x -25.94/-21.34, z 7,0, tinggi 2,75).
+  // Tinggi 2,75 m DIHITUNG dari garis pandang
+  // (dbg-gate.ts): garis wajah F1 di z 7 ada di y 1,59-2,19, garis
+  // wajah EWS F17 di y 2,38-4,77 (di atas tiang).
+  // Tiang 5,3 m menabrak garis EWS (OCCL selidik0) — jangan tinggikan
+  // tanpa hitung ulang. Garis pandang F1 ke kepala bersih 1,0-1,5 m
+  // dari tiang; F9 az 15 supaya jalur pullpush F8->F9 bersih dari
+  // tiang timur (CAMIN f398 di az 25).
+  // REV v9.1 (cacat 2): spanduk gerbang DIHAPUS — 'gate beam' ikut
+  // dihapus; tiang tetap.
+  [-26.0, -25.88, 0, 2.75, 6.94, 7.06, 'gate post'],
+  [-21.4, -21.28, 0, 2.75, 6.94, 7.06, 'gate post'],
   // Kanopi gelap Z4 (y 3,2) TIDAK didaftarkan — di atas garis pandang
   // (kamera y <= 2,5, subjek y <= 1,7); mendaftarkannya berisiko
   // checker mengira kamera/subjek menembus atap. GoodsRow (rendah
