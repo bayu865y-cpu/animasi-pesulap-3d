@@ -1,4 +1,13 @@
 // Continuous camera takes for "Topi Pesulap Pasar Malam" (9 Des 2026, rev v2, rev v9 10 Des 2026)
+// REV v9.2 (11 Des 2026, teguran L — Poin 34 ruang kosong berulang):
+//   - F17 EWS: fov 45 -> 40, el 32 -> 35 (diperketat, langit menyusut).
+//   - F22 temu: arc 0,8 dtk -> WHIP 0,3 dtk (lead 0,2) — ayunan 16 m
+//     Z2->Z1 tidak lagi menyapu lapangan kosong 7 frame sebelum cut.
+//   - F25 penjelasan: az -15 el 8 -> az 55 el 12 (geometri F23 yang
+//     terbukti — papan "SULAP MAGEE" tidak lagi memenuhi frame).
+//   - F26 FS end: sy 0,25 -> 0,35 (grup naik, pita jalan menyusut).
+//   - set.tsx: karpet ketiga z 9,8 + deret keranjang z 9/12 + bunting
+//     tinggi y ~6,1-6,8 + deret belakang z -3 (isi langit + jalan).
 // REV v9 (perintah L 19:53 WIB — banding vs referensi, Poin 2/5/21/22/23/24/27/28):
 //   - F1 WS lewat GERBANG DEPAN (set.tsx) — framing berlapis;
 //     push 1.04 -> 1.06. El F1 TETAP 12: proyeksi kamera F1 (dbg-cam.ts)
@@ -286,7 +295,7 @@ export const TAKES: Take[] = [
     name: 'selidik',
     why: 'Z4 BELAKANG LAPAK (malam, golden): EWS SPEKTAKEL pasar malam dari high angle (REV v9: az 20 el 32 fov 45 — manusia kecil, lampu + papan memenuhi frame) sambil paperboy merangkak dari balik peti ke posisi mengintai, MCU OVER-SHOULDER dari belakangnya ke arah meja Magee saat "Magee tidak pernah" (~1,5 dtk), CU paperboy curiga saat "menyentuh topi itu"',
     keys: [
-      K(R.selidik, ['paperboy', 'mageeNight'], 'EWS', 20, 32, 45, {push: 1.04, arc: 0, smooth: 0, track: 2}), // REV v9: az 20 (az 35 DICOBA dan DIBATALKAN: garis pandang EWS ke mageeNight memotong z 7 di x -21,64..-21,16 — menabrak tiang timur gerbang 102f. Di az 20 garis magee di -22,95, aman; sapuan paperboy lolos karena gerbang RENDAH, lihat set.tsx).
+      K(R.selidik, ['paperboy', 'mageeNight'], 'EWS', 20, 38, 40, {push: 1.04, arc: 0, smooth: 0, track: 2}), // REV v9.2b (F17 langit atas MASIH ~27% kosong di f810_v92): el 35 -> 38 — frame menunduk 3°, bunting naik ~145 px (pita langit ~20%), deret belakang z -3 lebih mengintip di atas fasad. REV v9.2 (Poin 34 — EWS langit kosong ~35% + jalan bawah kosong): fov 45 -> 40 + el 32 -> 35 — frame diperketat, pasar mengisi lebih banyak frame, pita langit menyusut. Langit diisi HighBunting (set.tsx) + deret belakang z -3; jalan bawah diisi GoodsRow z 9/12.
       K(T('selidik', 'Magee'), 'mageeNight', 'MCU', -80, 7, 30, {move: 'pullpush', lead: 0.2, dur: 0.8, push: 1.06, arc: 0, smooth: 0, track: 2}),
       K(T('selidik', 'menyentuh'), 'paperboy', 'CU', -20, 5, 40, {move: 'arc', lead: 0.25, dur: 0.8, push: 1.07, arc: 0, smooth: 0, track: 2}),
     ],
@@ -297,7 +306,7 @@ export const TAKES: Take[] = [
     keys: [
       K(R.temu, 'mageeNight', 'MCU', 15, 4, 40, {push: 1.05, arc: 0, smooth: 0}),
       K(T('temu', 'bergumam'), 'mageeNight', 'CU', -20, -4, 40, {move: 'arc', lead: 0.25, dur: 0.8, push: 1.07, arc: 0, smooth: 0, track: 2}),
-      K(T('temu', 'menyiapkan'), 'prop:topi', 'CU', 60, 6, 40, {move: 'arc', lead: 0.25, dur: 0.8, push: 1.07, arc: 0, smooth: 0, track: 2}),
+      K(T('temu', 'menyiapkan'), 'prop:topi', 'CU', 60, 6, 40, {move: 'whip', lead: 0.2, push: 1.07, arc: 0, smooth: 0, track: 2}), // REV v9.2 (Poin 34 — travelling kosong): arc 0,8 dtk (lead 0,25) dari Z2 ke Z1 16 m menyapu lapangan hijau kosong — 7 frame sebelum cut (f1076-1083) TIDAK ADA SUBJEK (frame t=36 cuma pohon). Pola F12/F13: lompat zona 16 m pakai WHIP 0,3 dtk — sapuan cepat yang disengaja, bukan hold kosong.
     ],
   },
   {
@@ -306,14 +315,15 @@ export const TAKES: Take[] = [
     keys: [
       K(R.penjelasan, 'mageeNight', 'MCU', 55, 12, 40, {push: 1.05, arc: 0, smooth: 0}),
       K(T('penjelasan', 'disiapkan'), 'prop:bukti', 'ECU', 0, 85, 40, {ecu: true, move: 'dolly', lead: 0.2, dur: 1.5, push: 1.08, arc: 0, smooth: 0}),
-      K(T('penjelasan', 'ingatan,'), 'mageeNight', 'MCU', -15, 8, 40, {move: 'arc', lead: 0.25, dur: 0.8, push: 1.06, arc: 0, smooth: 0}),
+      K(T('penjelasan', 'ingatan,'), 'mageeNight', 'MCU', 55, 12, 40, {move: 'arc', lead: 0.25, dur: 0.8, push: 1.05, arc: 0, smooth: 0}), // REV v9.2 (t=48 — papan "SULAP MAGEE" terpotong "SU"/"MA"): az -15 el 8 menaruh kamera ~1 m di depan papan (1,35 m) menghadap muka papan — papan memenuhi 60% bawah frame. az 55 el 12 = geometri F23 yang TERBUKTI (papan jadi edge-on di balik ujung meja, garis pandang melompati meja). MCU kembali ke sudut F23 setelah ECU top-down — dapat diterima.
     ],
   },
   {
     name: 'end',
     why: 'Z1+Z3 (malam, golden): FS crane-up rombongan (Magee duduk di peti, 5 penonton berdiri — REV v9: teacher kembali) — az -15 dari barat daya supaya tiang listrik (x -20, z 12.6) keluar frame (still f1520 v1: tiang az 18 membelah frame), CU Magee saat "Magee menutup topinya", MCU Magee mendengarkan saat "duduk, dan mendengarkan". REV v6 (koreksi ref05/06 — lompatan skala berani): F27 MS → CU — lompatan FS → CU langsung (seperti ref05: ECU display → WS SPBU → CU wajah), bukan FS → MS yang tanggung. REV v8: el 5 -> 10 + crane 2 -> 1 + push 1,04 -> 1,02 — spanduk "PASAR MALAM" terpotong di akhir FS end (t_018 v7) karena crane+push mengencangkan frame; frame akhir kini lebih lebar.',
     keys: [
-      K(R.end, ['mageeNight', 'goldman', 'nurse', 'grandma', 'paperboy', 'teacher'], 'FS', -15, 10, 50, {crane: 1, push: 1.04, arc: 0, sy: 0.25}), // REV v9.1 (cacat 6 — jalan bawah FS end ~35% kosong): sy 0,12 -> 0,25, grup naik di frame dan jalan bawah berkurang. Spanduk gapura (NDC y atas ~+0,60 di v9) naik ~0,13 NDC ke ~+0,73 — masih di dalam frame.
+      K(R.end, ['mageeNight', 'goldman', 'nurse', 'grandma', 'paperboy', 'teacher'], 'FS', -15, 10, 54, {crane: 1, push: 1.04, arc: 0, sy: 0.35}), // REV v9.2b (F26 pita bawah MASIH ~50% kosong di f1530_v92 — sy 0,35 sudah maks, spanduk di tepi atas): fov 50 -> 54 (kamera ~1,7 m lebih dekat, tanah depan menyusut) + foreground z 14,5/15,5 + peti buah (set.tsx). REV v9.2: sy 0,25 -> 0,35. REV v9.1 (cacat 6 — jalan bawah FS end ~35% kosong): sy 0,12 -> 0,25, grup naik di frame dan jalan bawah berkurang. Spanduk gapura (NDC y atas ~+0,60 di v9) naik ~0,13 NDC ke ~+0,73 — masih di dalam frame.
+      // REV v9.2 (Poin 34 — FS end bawah ~40% jalan gelap kosong): sy 0,25 -> 0,35 — grup naik lagi ~0,10 NDC (spanduk atas ~+0,83, masih di dalam frame), pita jalan menyusut; sisa pita diisi karpet ketiga (z 9,8) + deret keranjang z 9/12 (set.tsx).
       K(T('end', 'menutup'), 'mageeNight', 'CU', 0, 3, 40, {move: 'dolly', lead: 0.2, dur: 0.75, push: 1.07, arc: 0}),
       K(T('end', 'mendengarkan.', 2), 'mageeNight', 'MCU', 10, 5, 40, {move: 'arc', lead: 0.25, dur: 0.8, push: 1.06, arc: 0}),
     ],
