@@ -53,7 +53,7 @@ export const WORDS: [string, number, number][] = [
   ["kanan.", 19.45, 19.81],
   // bukti (20.11s - 25.01s)
   ["Seorang", 20.11, 20.51],
-  ["kakek", 20.55, 20.91],
+  ["nenek", 20.55, 20.91],
   ["memeriksa", 20.95, 21.39],
   ["semua", 21.43, 21.79],
   ["benda", 21.83, 22.19],
