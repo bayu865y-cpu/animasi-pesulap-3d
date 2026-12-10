@@ -26,10 +26,10 @@ const LIMB = '#3a2a2c';                 // stick limbs (reference: dark sticks +
 const LIMB_INK = 0.0105;                // limb/hand/foot outline (was 9 mm)
 
 export type Who = 'goldman' | 'woman' | 'man' | 'grandma' | 'youngman' | 'youngwoman' | 'shopper' | 'shopper2' | 'kid' | 'magee' | 'preacher' | 'rancher' | 'cop'
-  | 'nurse' | 'teacher' | 'banker' | 'oldman' | 'paperboy' | 'mechanic' | 'baker' | 'mary' | 'rudi' | 'ratna' | 'pelanggan' | 'montir' | 'kakek' | 'koordinator';
+  | 'nurse' | 'teacher' | 'banker' | 'oldman' | 'paperboy' | 'mechanic' | 'baker' | 'mary' | 'rudi' | 'ratna' | 'pelanggan' | 'montir' | 'kakek' | 'koordinator' | 'clerk' | 'sedyatmo' | 'pekerja' | 'mageeNight';
 export type View = 'front' | 'side' | 'back';
 type HairStyle = 'part' | 'bob' | 'bun' | 'slick' | 'kid' | 'wave';
-type HatKind = 'fedora' | 'cloche' | 'cap' | 'boater';
+type HatKind = 'fedora' | 'cloche' | 'cap' | 'boater' | 'bowler' | 'caping' | 'peci';
 type Outfit = 'suit' | 'vest' | 'overalls' | 'dress' | 'kid';
 export type Look = {
   skin: string; hair: string; hairStyle: HairStyle; hat?: HatKind; hatCol?: string; hatBand?: string;
@@ -66,6 +66,20 @@ export const LOOKS: Record<Who, Look> = {
   montir: {skin: '#dcae8c', hair: '#2a1f1a', hairStyle: 'part', hat: 'cap', hatCol: '#e8a02a', outfit: 'overalls', main: '#4f7a5a', second: '#3a5a44', accent: '#e8a02a', bigArms: true, mustache: true, wide: 1.12, shoe: '#3a2620'},
   kakek: {skin: '#f2d6bd', hair: '#e8e6e2', hairStyle: 'part', hat: 'cap', hatCol: '#16141a', outfit: 'vest', main: '#a88a5a', second: '#f7f0e2', accent: '#2f6f73', pants: '#6b5a48', glasses: true, scale: 0.93, shoe: '#2a1d1a'},
   koordinator: {skin: '#eac8a8', hair: '#2a1f1a', hairStyle: 'part', outfit: 'suit', main: '#2a5f9a', second: '#f4ead6', accent: '#d8b040', pants: '#2c3449', mustache: true, wide: 1.06, shoe: '#16161c'},
+  // ---- v4 packs (disalin 10 Des 2026 untuk Lilin #10 — recast L: wajah baru, bukan Kunci/Payung) ----
+  // RAILROAD theme pack (Wild West 1880)
+  clerk: {skin: '#f4dcc6', hair: '#4a3a30', hairStyle: 'part', hat: 'bowler', hatCol: '#5a5866', hatBand: '#2a2630', outfit: 'vest', main: '#b08a3a', second: '#f4ead6', accent: '#6b5240', pants: '#4a4038', glasses: true, shoe: '#2a1d1a'},
+  // CAKAR AYAM theme pack (Indonesia 1961)
+  sedyatmo: {skin: '#f2d6bd', hair: '#1e1a22', hairStyle: 'part', hat: 'peci', hatCol: '#1e1a22', hatBand: '#d8a840', outfit: 'suit', main: '#e8e0cc', second: '#f4ead6', accent: '#7a5a3a', pants: '#5a4a3a', glasses: true, shoe: '#2a1d1a'},
+  pekerja: {skin: '#f0d0b2', hair: '#2a1f1a', hairStyle: 'part', hat: 'caping', hatCol: '#d9b45a', outfit: 'vest', main: '#3a7a5a', second: '#f4ead6', accent: '#c8432a', pants: '#4a5a6a', shoe: '#3a2620'},
+  // ---- v9 Pesulap (10 Des 2026 — recast perintah L: kostum + wajah baru,
+  // ---- bukan magee v7/v8; pola v4 bossRage: id kedua, warna beda).
+  // ---- Setelan ungu gelap + dasi kupu merah (accent) + fedora ungu
+  // ---- berpita emas (hatBand). Catatan jujur: tipe Look TIDAK punya
+  // ---- field "trim" — emas tampil di pita topi + gesper; jas tetap
+  // ---- ungu gelap polos. Fedora SUDAH ada di HAT_TOP/HAT_W camera.ts
+  // ---- (0.34/1.4) — tidak perlu entri HAT baru.
+  mageeNight: {skin: '#eed0ae', hair: '#241a20', hairStyle: 'slick', hat: 'fedora', hatCol: '#3a2a5a', hatBand: '#d8b040', outfit: 'suit', main: '#2e2140', second: '#f4ead6', accent: '#b2391f', pants: '#241a33', glasses: true, mustache: true, wide: 1.1, shoe: '#1a1618'},
 };
 
 // ---------- SHAPE language per character (see review_shape/SHAPE_GUIDE.md) ----------
@@ -84,6 +98,7 @@ export const SHAPES: Record<Who, Shape> = {   // FACES: all heads are balls now 
   shopper2:   {w: 1.03, h: 0.98, jaw: 0.08, sq: 2.35, sk: -0.03, lean: -0.018, tilt: 0.14},  // squarish
   kid:        {w: 1.02, h: 0.97, jaw: 0.04, sq: 2.0, sk: 0.03, lean: 0.0, tilt: -0.22},      // round, cap askew
   magee:      {w: 0.99, h: 1.0, jaw: -0.03, sq: 2.2, sk: -0.04, lean: 0.022, tilt: -0.08},   // ball, inventor
+  mageeNight: {w: 1.04, h: 0.97, jaw: 0.12, sq: 2.35, sk: 0.03, lean: -0.01, tilt: 0.12},  // squarer jaw, hat tilted other way — night magician, not v7/v8 magee
   preacher:   {w: 0.98, h: 1.0, jaw: -0.05, sq: 2.3, sk: 0.02, lean: -0.011, tilt: 0.0},     // narrowest ball, stiff
   rancher:    {w: 1.05, h: 0.97, jaw: 0.14, sq: 2.45, sk: 0.03, lean: 0.018, tilt: 0.16},    // wide square jaw
   cop:        {w: 1.03, h: 0.98, jaw: 0.1, sq: 2.35, sk: 0.0, lean: 0.0, tilt: 0.0},         // square jaw, upright
@@ -102,6 +117,10 @@ export const SHAPES: Record<Who, Shape> = {   // FACES: all heads are balls now 
   montir:      {w: 1.05, h: 0.97, jaw: 0.1, sq: 2.35, sk: 0.02, lean: 0.0, tilt: -0.08},    // squarish, calm
   kakek:       {w: 1.0, h: 0.98, jaw: 0.08, sq: 2.05, sk: -0.02, lean: 0.02, tilt: 0.0},    // soft, stooped
   koordinator: {w: 1.03, h: 0.97, jaw: 0.08, sq: 2.25, sk: 0.0, lean: -0.012, tilt: 0.0},   // tired boss
+  // ---- v4 packs ----
+  clerk:      {w: 0.99, h: 1.0, jaw: -0.04, sq: 2.1, sk: -0.03, lean: 0.02, tilt: 0.1},     // narrow, nervous
+  sedyatmo:   {w: 1.0, h: 1.0, jaw: 0.04, sq: 2.15, sk: 0.0, lean: 0.01, tilt: 0.04},
+  pekerja:    {w: 1.02, h: 0.98, jaw: 0.06, sq: 2.2, sk: 0.03, lean: -0.015, tilt: -0.1},
 };
 type Pt = [number, number];
 /** filled brush stroke along a quadratic curve p0-c-p1 with width w0 -> wm (middle) -> w1 (pointed or blunt ends) */
@@ -628,6 +647,30 @@ export function hatTex(who: Who, view: View): PartTex | null {
       if (sd) { g.moveTo(rx * 0.2, by + 0.015); g.lineTo(rx * 1.5, by + 0.07); g.quadraticCurveTo(rx * 1.0, by + 0.075, rx * 0.25, by + 0.05); g.closePath(); }
       else { g.moveTo(-rx * 0.8, by + 0.02); g.quadraticCurveTo(0, by - 0.005, rx * 0.8, by + 0.02); g.lineTo(rx * 0.66, by + 0.06); g.quadraticCurveTo(0, by + 0.09, -rx * 0.66, by + 0.06); g.closePath(); }
       fillInk(g, col);
+    } else if (L.hat === 'bowler') {
+      // round dome with a short curled brim (reference: the railroad boss / clerk) — v4
+      lens(sd * 0.03, rx * 1.26, 0.03, 0.03, false);
+      const C = () => { g.moveTo(-rx * 0.74, by); g.bezierCurveTo(-rx * 0.8, by - 0.27, rx * 0.8, by - 0.27, rx * 0.74, by); g.closePath(); };
+      inkUnder(g, C, 0.6);
+      g.beginPath(); C(); g.fillStyle = col; g.fill(); celBand(g, C, 0.04, 0.0, '#c8bccf');
+      g.save(); g.beginPath(); C(); g.clip(); g.fillStyle = band; g.fillRect(-rx, by - 0.05, rx * 2, 0.04); g.restore();
+      g.beginPath(); C(); inkS(g);
+      lens(sd * 0.03, rx * 1.26, 0.03, 0.03, true);
+    } else if (L.hat === 'caping') {
+      // conical straw hat (caping): wide shallow cone with weave lines — v4
+      const C = () => { g.moveTo(-rx * 1.7, by + 0.01); g.lineTo(0, by - 0.33); g.lineTo(rx * 1.7, by + 0.01); g.quadraticCurveTo(0, by + 0.1, -rx * 1.7, by + 0.01); g.closePath(); };
+      inkUnder(g, C, 0.6);
+      g.beginPath(); C(); g.fillStyle = col; g.fill(); celBand(g, C, 0.04, 0.0, '#c8bccf');
+      g.save(); g.beginPath(); C(); g.clip(); g.strokeStyle = 'rgba(36,23,38,.3)'; g.lineWidth = 0.004;
+      for (let i = -5; i <= 5; i++) { g.beginPath(); g.moveTo(0, by - 0.33); g.lineTo(i * rx * 0.34, by + 0.08); g.stroke(); } g.restore();
+      g.beginPath(); C(); inkS(g);
+    } else if (L.hat === 'peci') {
+      // black songkok/peci: short straight-sided cap with a flat top and a thin gold band — v4
+      const C = () => { g.moveTo(-rx * 0.7, by + 0.01); g.lineTo(-rx * 0.62, by - 0.21); g.lineTo(rx * 0.62, by - 0.21); g.lineTo(rx * 0.7, by + 0.01); g.closePath(); };
+      inkUnder(g, C, 0.6);
+      g.beginPath(); C(); g.fillStyle = col; g.fill(); celBand(g, C, 0.04, 0.0, '#c8bccf');
+      g.save(); g.beginPath(); C(); g.clip(); g.fillStyle = band; g.fillRect(-rx, by - 0.03, rx * 2, 0.025); g.restore();
+      g.beginPath(); C(); inkS(g);
     }
   });
 }
