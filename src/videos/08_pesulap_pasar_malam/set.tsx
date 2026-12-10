@@ -832,6 +832,31 @@ const RugProp: React.FC = () => (
       <planeGeometry args={[3.2, 2.2]} />
       <meshStandardMaterial map={rugTex()} roughness={0.9} />
     </mesh>
+    {/* REV v9.2 (Poin 34 — pita jalan bawah F1/F26 kosong): karpet KETIGA
+        (runner 2,0x1,5 m) di selatan karpet kedua (z 9,8) — memanjangkan
+        karpet merah ke arah kamera sehingga pita bawah frame lebar
+        terisi pola, bukan aspal kosong. Sempit (2,0 m) supaya dari FS
+        tidak selebar frame. */}
+    <mesh position={[-24, 0.02, 9.8]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+      <planeGeometry args={[2.0, 1.5]} />
+      <meshStandardMaterial map={rugTex()} roughness={0.9} />
+    </mesh>
+    {/* REV v9.2e2 (F26: keranjang bawah raksasa MASIH ADA di f1530_v92e
+        — diagnosis v9.2d SALAH: raksasa itu BUKAN z 21 x -24 (di
+        belakang kamera, tidak terlihat) melainkan z 19 x -27,5.
+        Bukti ukur (dbg-f26.ts, camAt f1530): kamera F26 di
+        (-27,91, 1,1, 20,4) — z 19 x -27,5 proyeksinya NDC (0,07, -0,65)
+        = px (577, 1586), tepat di tengah keranjang raksasa; z 21 x -24
+        NDC x 23,94 = jauh di luar frame. Pelajaran: JANGAN menebak
+        keranjang mana dari komentar putaran lalu — ukur lewat proyeksi
+        kamera (dbg-f26.ts). Perbaikan: x -27,5 DIHAPUS dari deret z 19.
+        Karpet keempat v9.2e (z 20,5, x -24) juga TIDAK terlihat (di
+        bidang kamera) — dipindah ke z 18,0, sumbu x -27: menutupi
+        pita bawah y ~1150-1870 dengan pola, tanpa objek raksasa. */}
+    <mesh position={[-27, 0.02, 18.0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+      <planeGeometry args={[3.2, 2.2]} />
+      <meshStandardMaterial map={rugTex()} roughness={0.9} />
+    </mesh>
   </group>
 );
 
@@ -977,6 +1002,164 @@ const GoodsRow: React.FC = () => (
         ))}
       </group>
     ))}
+    {/* REV v9.2 (Poin 34 — pita bawah F1/F26 + bawah EWS F17 kosong):
+        deret KETIGA di z 9,0 (tepat di selatan karpet, x -29..-16) dan
+        deret KEEMPAT di z 12,0 (x -30..-18) + 2 karung — foreground
+        shot lebar kini berlapis keranjang di 4 kedalaman (z 7,5 / 9 /
+        10 / 12), bukan satu baris lalu aspal kosong. Rendah (0,35 m),
+        dekoratif, tidak didaftarkan di solids. */}
+    {[[-29, '#c8372a'], [-26, '#e8662a'], [-22, '#c8372a'], [-19, '#e8662a'], [-16, '#c8372a']].map(([x, c], i) => (
+      <group key={'z1c-' + i} position={[x as number, 0, 9.0]}>
+        <mesh position={[0, 0.14, 0]} castShadow receiveShadow>
+          <cylinderGeometry args={[0.28, 0.22, 0.28, 12]} />
+          <meshStandardMaterial color="#8a5a32" roughness={0.8} />
+        </mesh>
+        {[[0, 0.32, 0], [0.12, 0.3, 0.08], [-0.1, 0.31, -0.06]].map(([dx, y, dz], j) => (
+          <mesh key={j} position={[dx, y, dz]} castShadow>
+            <sphereGeometry args={[0.08, 10, 8]} />
+            <meshStandardMaterial color={c as string} roughness={0.5} />
+          </mesh>
+        ))}
+      </group>
+    ))}
+    {/* REV v9.2b (F26 pita bawah MASIH ~50% kosong di f1530_v92):
+        deret z 12,0 ternyata TIDAK TERLIHAT — kamera FS di z ~17-20,
+        tepi bawah frame = tanah z ~13, jadi deret z 12 jatuh DI BAWAH
+        tepi bawah frame (dan di belakang kamera F1 z 15,2). Pindah ke
+        z 14,5 — tepat di tanah yang mengisi pita bawah FS (z 13-17) —
+        + deret z 15,5 + peti buah di (-28, 14,5) sebagai foreground
+        besar di bawah frame. Di F1 (kamera z 15,2) deret z 14,5 hanya
+        0,7 m di depan kamera dan >2,7 m di samping sumbu — di luar
+        frame; deret z 15,5 di belakang kamera F1; di EWS (kamera z ~10)
+        keduanya di belakang kamera — hanya F26 yang melihatnya. */}
+    {[[-30, '#e8662a'], [-27, '#c8372a'], [-24, '#e8662a'], [-21, '#c8372a'], [-18, '#e8662a']].map(([x, c], i) => (
+      <group key={'z1d-' + i} position={[x as number, 0, 14.5]}>
+        <mesh position={[0, 0.14, 0]} castShadow receiveShadow>
+          <cylinderGeometry args={[0.28, 0.22, 0.28, 12]} />
+          <meshStandardMaterial color="#8a5a32" roughness={0.8} />
+        </mesh>
+        {[[0, 0.32, 0], [0.12, 0.3, 0.08], [-0.1, 0.31, -0.06]].map(([dx, y, dz], j) => (
+          <mesh key={j} position={[dx, y, dz]} castShadow>
+            <sphereGeometry args={[0.08, 10, 8]} />
+            <meshStandardMaterial color={c as string} roughness={0.5} />
+          </mesh>
+        ))}
+      </group>
+    ))}
+    {[[-28, '#c8372a'], [-25, '#e8662a'], [-22, '#c8372a'], [-19, '#e8662a']].map(([x, c], i) => (
+      <group key={'z1e-' + i} position={[x as number, 0, 15.5]}>
+        <mesh position={[0, 0.14, 0]} castShadow receiveShadow>
+          <cylinderGeometry args={[0.28, 0.22, 0.28, 12]} />
+          <meshStandardMaterial color="#8a5a32" roughness={0.8} />
+        </mesh>
+        {[[0, 0.32, 0], [0.12, 0.3, 0.08], [-0.1, 0.31, -0.06]].map(([dx, y, dz], j) => (
+          <mesh key={j} position={[dx, y, dz]} castShadow>
+            <sphereGeometry args={[0.08, 10, 8]} />
+            <meshStandardMaterial color={c as string} roughness={0.5} />
+          </mesh>
+        ))}
+      </group>
+    ))}
+    {/* peti buah foreground di (-28, 14,5) — 0,9 m, di sumbu pandang
+        F26 (kamera x ~-27,4) tapi 7,3 m di samping sumbu F1 — aman. */}
+    <group position={[-28, 0, 14.5]}>
+      <mesh position={[0, 0.45, 0]} castShadow receiveShadow>
+        <boxGeometry args={[0.9, 0.9, 0.9]} />
+        <meshStandardMaterial color="#8a5a32" roughness={0.8} />
+      </mesh>
+      <mesh position={[0, 1.04, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.28, 0.22, 0.28, 12]} />
+        <meshStandardMaterial color="#a9713f" roughness={0.8} />
+      </mesh>
+      {[[0, 1.22, 0], [0.12, 1.2, 0.08], [-0.1, 1.21, -0.06]].map(([dx, y, dz], j) => (
+        <mesh key={j} position={[dx, y, dz]} castShadow>
+          <sphereGeometry args={[0.08, 10, 8]} />
+          <meshStandardMaterial color="#e8662a" roughness={0.5} />
+        </mesh>
+      ))}
+    </group>
+    <GiftSack p={[-31, 0, 14.7]} s={0.9} />
+    <GiftSack p={[-17, 0, 14.7]} s={0.9} />
+    {/* REV v9.2c (F26 pita bawah MASIH ~48% kosong di f1530_v92b):
+        deret z 14,5/15,5 ternyata mendarat di pita TENGAH (y ~850-950),
+        bukan pita bawah — kamera FS jauh (z ~24-30, diukur dari jarak
+        antar tiang gerbang di frame: ~370 px = ~11° untuk 4,6 m),
+        tepi bawah frame = tanah z ~23-29. Pita bawah = JALAN (z 17-29)
+        di depan kamera. Isi dengan deret keranjang di JALAN z 19 +
+        z 21 (tepat di depan kamera FS, 3-9 m) — di belakang kamera F1
+        (z 15,2), EWS (z ~10), dan CU/MCU, jadi hanya F26 yang
+        melihatnya. Sebaran lebar x -30..-19: di jarak dekat frame
+        sempit, yang di sumbu kamera (-27) yang masuk frame. */}
+    {[[-30, '#e8662a'], [-25, '#e8662a'], [-22.5, '#c8372a'], [-20, '#e8662a']].map(([x, c], i) => (
+      <group key={'z1f-' + i} position={[x as number, 0, 19.0]}>
+        <mesh position={[0, 0.14, 0]} castShadow receiveShadow>
+          <cylinderGeometry args={[0.28, 0.22, 0.28, 12]} />
+          <meshStandardMaterial color="#8a5a32" roughness={0.8} />
+        </mesh>
+        {[[0, 0.32, 0], [0.12, 0.3, 0.08], [-0.1, 0.31, -0.06]].map(([dx, y, dz], j) => (
+          <mesh key={j} position={[dx, y, dz]} castShadow>
+            <sphereGeometry args={[0.08, 10, 8]} />
+            <meshStandardMaterial color={c as string} roughness={0.5} />
+          </mesh>
+        ))}
+      </group>
+    ))}
+    {/* REV v9.2e (F26: 2 keranjang foreground MASIH raksasa di f1530_v92d
+        — z 18 di sumbu ~37% + z 21 x -24 ~60% lebar frame, caption
+        "berharap ada" duduk di atas keranjang): kedua keranjang
+        DIHAPUS dari deretnya (z 21: x -24; z 18: x -27,5) dan
+        DIGESER jauh dari kamera ke z 16,0 (midground, di bawah) —
+        foreground tidak lagi didominasi keranjang. Pita bawah diisi
+        karpet keempat di jalan z 20,5 (RugProp, datar — tidak bisa
+        jadi raksasa). */}
+    {[[-31, '#c8372a'], [-21, '#c8372a'], [-18, '#e8662a']].map(([x, c], i) => (
+      <group key={'z1g-' + i} position={[x as number, 0, 21.0]}>
+        <mesh position={[0, 0.14, 0]} castShadow receiveShadow>
+          <cylinderGeometry args={[0.28, 0.22, 0.28, 12]} />
+          <meshStandardMaterial color="#8a5a32" roughness={0.8} />
+        </mesh>
+        {[[0, 0.32, 0], [0.12, 0.3, 0.08], [-0.1, 0.31, -0.06]].map(([dx, y, dz], j) => (
+          <mesh key={j} position={[dx, y, dz]} castShadow>
+            <sphereGeometry args={[0.08, 10, 8]} />
+            <meshStandardMaterial color={c as string} roughness={0.5} />
+          </mesh>
+        ))}
+      </group>
+    ))}
+    {[[-30, '#e8662a'], [-25, '#e8662a'], [-22.5, '#c8372a'], [-20, '#e8662a']].map(([x, c], i) => (
+      <group key={'z1h-' + i} position={[x as number, 0, 18.0]}>
+        <mesh position={[0, 0.14, 0]} castShadow receiveShadow>
+          <cylinderGeometry args={[0.28, 0.22, 0.28, 12]} />
+          <meshStandardMaterial color="#8a5a32" roughness={0.8} />
+        </mesh>
+        {[[0, 0.32, 0], [0.12, 0.3, 0.08], [-0.1, 0.31, -0.06]].map(([dx, y, dz], j) => (
+          <mesh key={j} position={[dx, y, dz]} castShadow>
+            <sphereGeometry args={[0.08, 10, 8]} />
+            <meshStandardMaterial color={c as string} roughness={0.5} />
+          </mesh>
+        ))}
+      </group>
+    ))}
+    {/* REV v9.2e: 2 keranjang raksasa F26 digeser jauh dari kamera ke
+        z 16,0 (midground, sejajar deret z 15,5 — bukan foreground):
+        z 21 x -24 -> (-26, 16,0); z 18 x -27,5 -> (-23, 16,0).
+        Di midground keduanya ~15% lebar frame, sejajar deret lain. */}
+    {[[-26, '#e8662a'], [-23, '#c8372a']].map(([x, c], i) => (
+      <group key={'z1i-' + i} position={[x as number, 0, 16.0]}>
+        <mesh position={[0, 0.14, 0]} castShadow receiveShadow>
+          <cylinderGeometry args={[0.28, 0.22, 0.28, 12]} />
+          <meshStandardMaterial color="#8a5a32" roughness={0.8} />
+        </mesh>
+        {[[0, 0.32, 0], [0.12, 0.3, 0.08], [-0.1, 0.31, -0.06]].map(([dx, y, dz], j) => (
+          <mesh key={j} position={[dx, y, dz]} castShadow>
+            <sphereGeometry args={[0.08, 10, 8]} />
+            <meshStandardMaterial color={c as string} roughness={0.5} />
+          </mesh>
+        ))}
+      </group>
+    ))}
+    <GiftSack p={[-31, 0, 21.2]} s={0.9} />
+    <GiftSack p={[-19, 0, 21.2]} s={0.9} />
   </group>
 );
 
@@ -997,6 +1180,89 @@ const FlagPoles: React.FC = () => (
           <coneGeometry args={[0.16, 0.4, 3]} />
           <meshBasicMaterial color={c as string} />
         </mesh>
+      </group>
+    ))}
+  </group>
+);
+
+// ---- REV v9.2c (F17 langit atas MASIH ~26% kosong di f810_v92b —
+// ---- el 38 hanya menaikkan bunting ~20 px): untai bunting NAIK
+// ---- +1,2 m (y 6,1-6,8 -> 7,3-8,0, tiang 7 -> 8,2 m) — di F17
+// ---- bunting naik ~120-150 px (pita langit ~20%), di F1 naik ke
+// ---- y ~180-280 (masih di frame), di F26 keluar tepi atas (tidak
+// ---- perlu — puncak F26 sudah spanduk, langit di atasnya ~11%).
+// ---- fasad (z 0, x -28 / -20,5 — di luar spanduk gapura x -26,5..-21,5,
+// ---- garis pandang ke spanduk/kepala bersih >1 m) + untai bendera
+// ---- segitiga + bohlam hangat yang melengkung di y ~6,1-6,8, melintasi
+// ---- sepertiga atas frame shot lebar. Tiang tipis, tidak didaftarkan
+// ---- di solids (pola FlagPoles) — verifikasi visual di still.
+// ---- Deret belakang (BackRow): peti + karung + keranjang di z -3
+// ---- (di belakang fasad) — dari EWS tinggi, tanah jauh di balik pasar
+// ---- tampil sebagai barisan isi di pita atas frame, bukan backdrop
+// ---- navy kosong; dari F1/F26 tersembunyi di balik fasad.
+const HighBunting: React.FC = () => {
+  const pts: [number, number, number][] = [[-28, 8.0, 0], [-26, 7.45, 0], [-24.25, 7.3, 0], [-22.5, 7.45, 0], [-20.5, 8.0, 0]];
+  const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)));
+  const wire = new THREE.TubeGeometry(curve, 20, 0.012, 6, false);
+  const flagCols = ['#ff5a3c', '#ffd23c', '#4ade80', '#5aa8ff'];
+  const bulbCols = ['#ffd97a', '#ffb36a', '#ffe9b0'];
+  return (
+    <group name="bunting_tinggi_0800">
+      {[[-28], [-20.5]].map(([x], i) => (
+        <mesh key={i} position={[x, 4.1, 0]} castShadow>
+          <cylinderGeometry args={[0.05, 0.07, 8.2, 8]} />
+          <meshStandardMaterial color="#5f3f24" roughness={0.7} />
+        </mesh>
+      ))}
+      <mesh geometry={wire} material={new THREE.MeshStandardMaterial({color: '#1b1c24', roughness: 0.7})} />
+      {/* bendera segitiga gantung di bawah kabel */}
+      {Array.from({length: 9}, (_, i) => {
+        const q = curve.getPoint(0.06 + (i / 8) * 0.88);
+        return (
+          <mesh key={'f' + i} position={[q.x, q.y - 0.22, q.z]} rotation={[0, 0, Math.PI]}>
+            <coneGeometry args={[0.14, 0.36, 3]} />
+            <meshBasicMaterial color={flagCols[i % 4]} />
+          </mesh>
+        );
+      })}
+      {/* bohlam hangat di antara bendera */}
+      {Array.from({length: 8}, (_, i) => {
+        const q = curve.getPoint(0.1 + (i / 7) * 0.8);
+        return (
+          <mesh key={'b' + i} position={[q.x, q.y - 0.1, q.z]}>
+            <sphereGeometry args={[0.06, 10, 8]} />
+            <meshBasicMaterial color={bulbCols[i % 3]} />
+          </mesh>
+        );
+      })}
+    </group>
+  );
+};
+const BackRow: React.FC = () => (
+  <group name="deret_belakang_0800">
+    {/* peti kayu + karung + keranjang di tanah jauh z -3 — isi pita atas
+        EWS (tanah di balik pasar), tersembunyi dari shot rendah. */}
+    {[[-30], [-26], [-22]].map(([x], i) => (
+      <mesh key={i} position={[x, 0.45, -3]} castShadow receiveShadow>
+        <boxGeometry args={[0.9, 0.9, 0.9]} />
+        <meshStandardMaterial color={i % 2 === 0 ? '#8a5a32' : '#a9713f'} roughness={0.8} />
+      </mesh>
+    ))}
+    <GiftSack p={[-28, 0, -3.2]} s={0.9} />
+    <GiftSack p={[-24, 0, -3.2]} s={0.75} />
+    <GiftSack p={[-19, 0, -3]} s={0.9} />
+    {[[-31, '#c8372a'], [-20, '#e8662a']].map(([x, c], i) => (
+      <group key={i} position={[x as number, 0, -2.6]}>
+        <mesh position={[0, 0.14, 0]} castShadow receiveShadow>
+          <cylinderGeometry args={[0.28, 0.22, 0.28, 12]} />
+          <meshStandardMaterial color="#8a5a32" roughness={0.8} />
+        </mesh>
+        {[[0, 0.32, 0], [0.12, 0.3, 0.08], [-0.1, 0.31, -0.06]].map(([dx, y, dz], j) => (
+          <mesh key={j} position={[dx, y, dz]} castShadow>
+            <sphereGeometry args={[0.08, 10, 8]} />
+            <meshStandardMaterial color={c as string} roughness={0.5} />
+          </mesh>
+        ))}
       </group>
     ))}
   </group>
@@ -1091,6 +1357,8 @@ export const SetBefore: React.FC<P> = ({f, st, cam}) => (
     <DrinkStallProp />
     <GoodsRow />
     <FlagPoles />
+    <HighBunting />
+    <BackRow />
     <DarkCanopy />
     <BackdropFence />
     <DarkGroundZ4 />
