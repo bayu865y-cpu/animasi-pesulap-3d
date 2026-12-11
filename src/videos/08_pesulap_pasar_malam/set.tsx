@@ -460,10 +460,18 @@ const MagicTableProp: React.FC = () => (
 // + pita ungu + gesper emas. Kilau = pointLight hangat + glow sprite
 // menghadap kamera (ry dari posisi kamera), opacity = hatGlow.
 // Penutup (disc) muncul saat hatClosed (end: Magee menutup topi).
-const MagicHatProp: React.FC<{glow: number; closed: boolean; cam: THREE.Vector3}> = ({glow, closed, cam}) => {
+// REV v9.3 (aksi — "mengangkat topinya tinggi-tinggi"): lift 0..1
+// menaikkan seluruh topi 0,5 m ke udara (tangan Magee ikut naik
+// 'eureka' di saat yang sama); turun kembali sebelum "keluar".
+// REV v9.3b: topi juga bergeser 0,5 m ke UTARA (z 3,55 -> 3,05, ke arah
+// Magee) saat terangkat — di F4 MS topi di atas meja (z 3,55) berada
+// 0,95 m di selatan Magee = DI LUAR frame kiri; tanpa geseran, topi +
+// kilau tidak terlihat sama sekali. Dengan geseran, topi melayang di
+// celah meja-Magee, di dalam frame, berlatar tirai oranye.
+const MagicHatProp: React.FC<{glow: number; closed: boolean; lift: number; cam: THREE.Vector3}> = ({glow, closed, lift, cam}) => {
   const ry = Math.atan2(cam.x - -24, cam.z - 3.55);
   return (
-    <group position={[-24, 0.98, 3.55]} name="topi_sulap_0800">
+    <group position={[-24, 0.98 + lift * 0.5, 3.55 - lift * 0.5]} name="topi_sulap_0800">
       {/* brim */}
       <mesh position={[0, 0.01, 0]} castShadow>
         <cylinderGeometry args={[0.28, 0.28, 0.02, 24]} />
@@ -1331,7 +1339,7 @@ export const SetBefore: React.FC<P> = ({f, st, cam}) => (
     <EvidenceBoard f={f} />
     <FrontGate />
     <MagicTableProp />
-    <MagicHatProp glow={st.hatGlow} closed={st.hatClosed} cam={cam} />
+    <MagicHatProp glow={st.hatGlow} closed={st.hatClosed} lift={st.hatLift} cam={cam} />
     <CoinProp k={st.coinOut} />
     <EarringProp k={st.earringOut} />
     <WandProp />
