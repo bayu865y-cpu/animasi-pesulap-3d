@@ -58,6 +58,8 @@ export type Stage = {
   earringOut: number;
   /** topi ditutup (end) */
   hatClosed: boolean;
+  /** topi terangkat 0..1 (tokoh: "mengangkat topinya tinggi-tinggi"; 1 = +0,5 m) */
+  hatLift: number;
 };
 
 type V3 = [number, number, number];
@@ -91,6 +93,7 @@ export function stage(f: number): Stage {
   let coinOut = 0;
   let earringOut = 0;
   let hatClosed = false;
+  let hatLift = 0;
 
   if (shot === 'hook') {
     // Z1 LAPAK SULAP + Z3 KERUMUNAN (senja, golden): Magee di balik meja,
@@ -176,12 +179,29 @@ export function stage(f: number): Stage {
     clock = 18;
     coinOut = lf < W('tokoh', 'keluar') ? 0 : sm01(cl((lf - W('tokoh', 'keluar')) / 8, 0, 1));
     hatGlow = glowAt(lf, W('tokoh', 'keluar'));
+    // REV v9.3 (aksi — "Magee mengangkat topinya tinggi-tinggi"): topi
+    // TERANGKAT 0,5 m saat "mengangkat", tahan sampai "tinggi-tinggi.",
+    // turun kembali sebelum "keluar" (koin muncul dari topi yang sudah
+    // di meja). Tangan Magee MEMBENTANG ('present', bukan 'eureka' —
+    // lengan-ke-atas 'eureka'/'cheer' TIDAK TERLIHAT saat sudah settle
+    // (k=1): lengan lurus ke atas tersembunyi di balik kepala/topi;
+    // 'present' (lengan membentang 60°) TERBUKTI terlihat di still).
+    // Topi yang naik diberi KILAU (hatGlow mengikuti hatLift) supaya
+    // posisinya terbaca — topi hitam di latar gelap tanpa kilau tidak
+    // terlihat di F4 MS.
+    if (lf < W('tokoh', 'mengangkat')) hatLift = 0;
+    else if (lf < W('tokoh', 'topinya')) hatLift = sm01(cl((lf - W('tokoh', 'mengangkat')) / 12, 0, 1));
+    else if (lf < W('tokoh', 'Untuk')) hatLift = 1;
+    else if (lf < W('tokoh', 'keluar')) hatLift = 1 - sm01(cl((lf - W('tokoh', 'Untuk')) / 24, 0, 1));
+    else hatLift = 0;
+    hatGlow = Math.max(hatGlow, hatLift * 0.85);
     P.push(
       {
         who: 'mageeNight',
         p: [-24, 0, 2.6],
         ...seq(lf, [
-          [0, 'present', 'happy'],
+          [0, 'idle', 'happy'],
+          [W('tokoh', 'mengangkat'), 'present', 'happy'],
           [W('tokoh', 'Untuk'), 'proud', 'happy'],
           [W('tokoh', 'keluar'), 'eureka', 'proud'],
         ]),
@@ -202,19 +222,23 @@ export function stage(f: number): Stage {
     );
   } else if (shot === 'korban1') {
     // Z1 LAPAK SULAP (senja, golden): goldman menggigit koin — cokelat.
-    // Aksi "gigit" tidak ada di rig: goldman mencondongkan badan ke meja
-    // (lean = 'think'), lalu kaget ("Cokelat.") dan bingung ("manis?").
-    // REV v8 (Poin 33): 'think'/'shrug' TIDAK AMAN di CU/MCU (lengan
-    // menyilang X memenuhi frame, t_004/t_005 v7) — ganti 'idle',
-    // ekspresi kaget/bingung dipertahankan; cerita dibawa caption +
-    // ECU koin + tatapan ke meja.
+    // REV v9.3 (aksi — "Pembeli itu menggigit koinnya"): goldman berdiri
+    // DI SISI MEJA (-22.9, 4.1, sudah dekat koin sejak awal beat) dan
+    // MENUNDUK ('tired': kepala tertunduk, badan condong, lengan di sisi
+    // badan — aman di CU) saat "menggigit", lalu tersentak tegak kaget
+    // saat "Cokelat.". Padanan "gigit" karena rig tidak punya
+    // tangan-ke-mulut; koin tetap di meja (dia yang menunduk ke koin).
+    // Posisi STATIS sepanjang beat: percobaan jalan mendekat (0,9 m
+    // dalam 14 frame) GAGAL gates — kamera CU (±0,2 dtk smoothing)
+    // tidak bisa mengikuti, pipi keluar frame (CROP korban10 f324-338).
     clock = 18;
     coinOut = 1;
     P.push({
       who: 'goldman',
-      p: [-22.3, 0, 5.0],
+      p: [-22.9, 0, 4.1],
       ...seq(lf, [
         [0, 'idle', 'neutral'],
+        [W('korban1', 'menggigit'), 'tired', 'neutral'],
         [W('korban1', 'Cokelat.'), 'idle', 'surprised'],
         [W('korban1', 'manis?'), 'idle', 'confused'],
       ]),
@@ -236,14 +260,30 @@ export function stage(f: number): Stage {
     hatGlow = glowAt(lf, W('korban2', 'Keluar'));
     P.push(
       {
+        // REV v9.3 (aksi — "Seorang gadis berharap..."): nurse MEMBENTANG
+        // lengan ('present') saat "gadis" — terlihat di F10 WS (siluet
+        // melebar); 'cheer' (lengan ke atas) TIDAK TERLIHAT di WS saat
+        // settle (k=1, lengan tersembunyi di balik kepala). Di F11 CU
+        // 'proud' + senyum berharap (dada membusung, kepala sedikit
+        // terangkat, tangan di pinggang — postur menanti yang TERLIHAT);
+        // 'lookSide' TIDAK menghasilkan menoleh di CU ini karena gaze ke
+        // topi searah kamera (kepala tetap menghadap lensa), dan 'idle' +
+        // gaze-naik TIDAK menghasilkan menengadah (rig tidak punya pitch
+        // kepala ke atas).
+        // Kecewa di F13: 'slump' (kepala tertunduk, bahu turun — lengan
+        // di sisi badan, aman di CU) + tatapan ke bawah. 'slump' HARUS di
+        // "kanan." (F13 CU, lf 177), BUKAN "padahal" (lf 127 masih F12
+        // ECU anting — nurse di luar frame, slump terbuang).
         who: 'nurse',
         p: [-8, 0, 9.0],
         ...seq(lf, [
           [0, 'idle', 'happy'],
+          [W('korban2', 'gadis'), 'present', 'happy'],
+          [W('korban2', 'berharap'), 'proud', 'happy'],
           [W('korban2', 'Keluar'), 'idle', 'surprised'],
-          [W('korban2', 'padahal'), 'idle', 'confused'],
+          [W('korban2', 'kanan.'), 'slump', 'confused'],
         ]),
-        gaze: [-8, 1.2, 12],
+        gaze: lf < W('korban2', 'kanan.') ? [-20, 2.0, 4.0] : [-8, 0.6, 9.5],
       },
       {
         who: 'shopper2',
@@ -299,10 +339,19 @@ export function stage(f: number): Stage {
     earringOut = 1;
     P.push(
       {
+        // REV v9.3 (aksi — "Seorang nenek memeriksa semua benda itu"):
+        // nenek berdiri DI SISI MEJA (-22.6, 4.2, sudah dekat benda sejak
+        // awal beat) dan MENUNDUK ('tired': kepala tertunduk, badan
+        // condong) saat "memeriksa", lalu menoleh curiga ('lookSide')
+        // saat "Selalu". 'tired' aman di MCU/CU (lengan di sisi badan);
+        // padanan "membungkuk memeriksa". Posisi STATIS: jalan mendekat
+        // saat beat berjalan GAGAL gates (kamera MCU tidak mengikuti,
+        // pipi keluar frame — CROP bukti0 f628).
         who: 'grandma',
-        p: [-21.8, 0, 5.2],
+        p: [-22.6, 0, 4.2],
         ...seq(lf, [
           [0, 'idle', 'suspicious'],
+          [W('bukti', 'memeriksa'), 'tired', 'suspicious'],
           [W('bukti', 'Selalu'), 'lookSide', 'suspicious'],
           [W('bukti', 'Tidak'), 'idle', 'confused'],
         ]),
@@ -338,7 +387,12 @@ export function stage(f: number): Stage {
         p,
         ...seq(lf, [
           [0, 'tiredWalk', 'suspicious'],
-          [W('selidik', 'menyentuh'), 'idle', 'determined'],
+          // REV v9.3 (aksi — "mengintai"): di F19 CU ia MENGINTIP —
+          // kepala menoleh ke arah Magee ('lookSide') + mata TERBUKA
+          // lebar ('worried', waspada); 'determined' (mata dot) dan
+          // 'suspicious' (mata lid/garis) membuat matanya tampak
+          // TERPEJAM sehingga tidak terbaca mengintip.
+          [W('selidik', 'menyentuh'), 'lookSide', 'worried'],
         ]),
         gaze: [-24, 1.1, 3.6],
       },
@@ -364,14 +418,24 @@ export function stage(f: number): Stage {
       // gerobak sate supaya papan "SATE AYAM 10K" tidak tepat di belakang
       // kepalanya di F20/F21 (t_012 v7); jarak ke nurse (-6.5, 4.8)
       // jadi ~2,4 m, aman.
+      // REV v9.3 (aksi — "Magee mendengarkan orang bergumam"): Magee
+      // MELANGKAH pelan ke arah lapak (0,5 m ke timur, 30 frame) +
+      // MENOLEH ('lookSide') saat "mendengarkan"; nurse di lapak sebelah
+      // BERGUMAM (talk: true — viseme mulut bergerak, pose tetap 'idle'
+      // supaya lengan aman di MCU). Tatapan Magee ke arah si penggumam,
+      // bukan ke gerobak. Langkah HANYA ke timur (z tetap 5,5): langkah
+      // ke utara masuk ke gerobak sate (footprint z 3,9..5,1 — LOGIC
+      // temu f1000-1082 "PS in food cart"). Langkah pelan: kamera MCU
+      // (±0,2 dtk smoothing) tidak bisa mengikuti langkah cepat.
+      const step = cl((lf - W('temu', 'mendengarkan')) / 30, 0, 1);
       P.push({
         who: 'mageeNight',
-        p: [-8.8, 0, 5.5],
+        p: [-8.8 + 0.5 * step, 0, 5.5],
         ...seq(lf, [
           [0, 'idle', 'neutral'],
           [W('temu', 'mendengarkan'), 'lookSide', 'surprised'],
         ]),
-        gaze: [-8, 1.2, 4.5],
+        gaze: [-6.5, 1.2, 4.8],
       });
       // REV v6 (koreksi ref05/06 — kepadatan): 1 figuran di tepi
       // gerobak sate (-6.5, 4.8) — latar F20 MCU / F21 CU tidak boleh
@@ -380,6 +444,7 @@ export function stage(f: number): Stage {
       P.push({
         who: 'nurse',
         p: [-6.5, 0, 4.8],
+        talk: true,
         ...seq(lf, [[0, 'idle', 'happy']]),
         gaze: [-8, 1.0, 4.5],
       });
@@ -415,10 +480,14 @@ export function stage(f: number): Stage {
       talk: true,
       // REV v8 (Poin 33): pose 'talk' -> 'idle' di MCU F23/F25 (lengan
       // rusak di CU/MCU); talk: true (viseme mulut) tetap dipertahankan.
+      // REV v9.3 (aksi — "Topi itu bukan sihir"): Magee MENEGAKKAN
+      // badan ('proud', tangan di pinggang) sambil menjelaskan saat
+      // "bukan". 'eureka' lama di "disiapkan" TIDAK PERNAH terlihat
+      // (F24 adalah ECU top-down prop) — dihapus. Isi topi ditunjukkan
+      // ECU F24 (kamera + prop), bukan tangan.
       ...seq(lf, [
         [0, 'idle', 'neutral'],
-        [W('penjelasan', 'disiapkan'), 'eureka', 'proud'],
-        [W('penjelasan', 'ingatan,'), 'proud', 'proud'],
+        [W('penjelasan', 'bukan'), 'proud', 'proud'],
       ]),
       gaze: 'cam',
     });
@@ -436,9 +505,15 @@ export function stage(f: number): Stage {
         who: 'mageeNight',
         p: [-22.7, 0, 2.9],
         sit: true,
+        // REV v9.3 (aksi — "duduk, dan mendengarkan"): Magee SUDAH duduk
+        // (sit: true, terlihat di F26 FS); ia MENOLEH mendengarkan
+        // ('lookSide') sejak "mendengarkan." pertama ("yang mau
+        // mendengarkan" — ia mendengar harapan itu) sampai akhir.
+        // Topi ditutup oleh st.hatClosed (prop), bukan tangan — rig
+        // tidak punya gerakan menutup; dicatat jujur di PENILAIAN-v9.3.
         ...seq(lf, [
           [0, 'idle', 'happy'],
-          [W('end', 'duduk,'), 'idle', 'neutral'],
+          [W('end', 'mendengarkan.'), 'lookSide', 'neutral'],
         ]),
         gaze: 'cam',
       },
@@ -525,5 +600,6 @@ export function stage(f: number): Stage {
     coinOut,
     earringOut,
     hatClosed,
+    hatLift,
   };
 }
